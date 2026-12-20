@@ -1154,3 +1154,8 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 - Passaram qa-camera-control, qa-drive, qa-mobile-precision, qa-sky-ice-fire, qa-water-impact, qa-storm-visual, qa-impact-effects e qa-local-multiplayer. Capturas em output/web-game (validacao.png, controles.png, efeitos.png).
 - Impactos: usa partida de teste sem depender das cartas da conta; sondas de seis efeitos e disparo real de Obus Pesado. Clima: inundação e vendaval acionados separadamente, conforme a regra atual.
 - Pacote do itch servido via HTTP local, depois rede desligada: dois jogadores, turno 3, disparo e 130 efeitos de áudio iniciados no Chromium com toque simulado. Abrir diretamente por file:// não inicializou o pacote. Falta validar em aparelho físico.
+
+## Controles por toque e impactos
+- Corrigido corte lateral a 568 px e ampliados botões de ação, mira e leitura de combustível. qa-visual-arena verifica limites em 568, 640 e 844 px.
+- Frente de explosão em pixels no obus, granada e carga sísmica; gravidade puxa as faíscas para dentro. Sem alteração na simulação ou duração dos turnos.
+- 466 testes aprovados; qa-drive, qa-mobile-precision, qa-visual-arena e qa-impact-effects passaram no Chromium. Comparação em output/web-game/polish/antes-depois.png. Testar em aparelho físico.

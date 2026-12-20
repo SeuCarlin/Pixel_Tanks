@@ -828,3 +828,24 @@ body.spectating #destructionCard{display:none}
 
 /* Reserve the rightmost 192 of 1280 arena units for the minimap. */
 body.playing .combo-preview { right: calc(15% + 10px); max-width: 20%; overflow-wrap: anywhere; }
+
+/* Landscape touch HUD: keep primary actions reachable without keyboard hints. */
+@media (pointer:coarse) and (orientation:landscape) and (max-width:1100px) {
+  body.playing .controls { gap:3px; }
+  body.playing .controls .fire { min-height:46px; height:46px; font-size:14px; line-height:1.05; padding:2px; }
+  body.playing .controls .fire.split-ready { font-size:11px; }
+  body.playing .controls .fire small, body.playing .controls .fire span { display:none; }
+  body.playing .controls .pass { flex:0 0 50px; min-width:50px; padding:0; min-height:44px; font:800 10px var(--mono); border:1px solid #52728c; color:#dceefa; background:#102235; }
+  body.playing .mobile-aim-readout { font-size:11px; }
+  body.playing .mobile-aim-lock span, body.playing .mobile-aim-assist span { font-size:8px; line-height:1.15; }
+  body.playing .drive-readout strong { font-size:9px; }
+  body.playing .inventory-bar > i { font-size:9px; color:#a6bdd2; }
+  body.playing .controls .weapon small { font-size:7px; }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-width:620px) {
+  body.playing .controls { gap:2px; }
+  body.playing .controls .mobile-aim-lock { flex-basis:42px; width:42px; flex-direction:column; }
+  body.playing .controls .fire { flex-basis:68px; width:68px; min-width:68px; }
+  body.playing .controls > .powerup-hud { min-width:46px; }
+  body.playing .controls .arsenal-picker { min-width:46px; }
+}

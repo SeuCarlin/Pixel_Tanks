@@ -2982,11 +2982,38 @@ export class Renderer {
     this.explosionAnimationEndsAt = Math.max(this.explosionAnimationEndsAt, started + Math.max(2000, duration));
   }
 
+  drawBlastFront(c, effect, elapsed) {
+    // World-space pixel streaks: explosive shells expand, gravity pulls inward.
+    const inward = effect.kind === 'gravity';
+    const t = elapsed / (inward ? 620 : 420);
+    if (t < 0 || t >= 1) return;
+    const reach = effect.radius * (inward ? 1 - t * t : 1 - (1 - t) ** 3);
+    c.save();
+    c.translate(effect.x, effect.y);
+    c.globalAlpha = (1 - t * t) * .9;
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8 + (inward ? t * 1.5 : .12);
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const distance = reach * (i % 2 ? .72 : 1);
+      for (let j = 0; j < 4; j++) {
+        const r = distance + (inward ? 1 : -1) * j * 4;
+        if (r < 0) break;
+        c.fillStyle = j === 0 ? '#fff6d7' : inward ? '#bd8aff' : j === 1 ? '#ffc64b' : '#ff632d';
+        const size = 5 - j;
+        c.fillRect(Math.round(dx * r - size / 2), Math.round(dy * r - size / 2), size, size);
+      }
+    }
+    c.restore();
+  }
+
   drawImpactEchoes(c, time) {
     this.impactEchoes = this.impactEchoes.filter((effect) => time < effect.started + effect.duration);
     for (const effect of this.impactEchoes) {
       const progress = clamp((time - effect.started) / effect.duration, 0, 1); const fade = Math.pow(1 - progress, .7); const electrical = effect.signature === 'electric';
       c.save(); c.globalAlpha = fade * (electrical ? .88 : .65); c.fillStyle = effect.color;
+      if (effect.kind === 'heavy' || effect.kind === 'gravity' || effect.kind === 'grenade' || effect.kind === 'seismicCharge') {
+        this.drawBlastFront(c, effect, time - effect.started);
+      }
       // A short block flash keeps the impact centre readable at map zoom.
       if (progress < .23) {
         const flash = (1 - progress / .23) * (effect.signature === 'gravity' ? .55 : .85);

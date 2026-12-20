@@ -25,6 +25,21 @@ try {
       await page.setViewportSize({width,height});
       await shot('portrait');
       [width,height] = [height,width];
+      for (const w of [568,640,844]) {
+        await page.setViewportSize({width:w,height:w===844?390:320});
+        await page.waitForTimeout(250);
+        const fits=await page.locator('.controls').evaluate(bar=>{
+          const items=[...bar.children].filter(el=>el.offsetWidth);
+          return items.every(el=>{
+            const box=el.getBoundingClientRect();
+            return box.left>=0 && box.right<=innerWidth;
+          }) && ['fireButton','passButton'].every(id=>{
+            const button=document.getElementById(id);
+            return button.offsetHeight>=44 && button.scrollWidth<=button.clientWidth;
+          });
+        });
+        assert.ok(fits,'Touch HUD is clipped at '+w);
+      }
     }
     await page.setViewportSize({width,height});
     await page.waitForTimeout(1100);
