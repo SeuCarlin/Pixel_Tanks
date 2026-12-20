@@ -6,6 +6,10 @@ Você pode jogar no navegador, sem conta, no modo local. Para jogar pela interne
 
 Para jogar no servidor do SeuCarlin, clique em **ONLINE • LOGIN E CARTAS → ENTRAR NA ARENA**. Em **ENTRAR**, busque salas abertas ou crie uma sala. Se a arena estiver indisponível, você pode jogar localmente ou usar outro servidor.
 
+No botão **Online** do itch.io, a prévia da arena oficial mostra as salas públicas abertas e as batalhas em andamento. Escolha **Entrar** para preencher o código ou **Assistir** para abrir a transmissão. Use **Atualizar partidas** para consultar a lista novamente.
+
+**Convites:** no saguão, escolha entre o link para jogar e o link para assistir antes de copiar ou mostrar o QR Code. Durante a partida, o botão **↗** gera um convite de espectador. Esse link não ocupa vaga e vale enquanto a sala e o endereço do servidor existirem.
+
 **Para assistir:** no servidor, escolha **ENTRAR → ASSISTIR AO VIVO** e selecione uma batalha pública. Toque no retrato de um tanque para segui-lo ou em **TURNO** para centralizar no jogador ativo. Para aparecer na lista, marque **Listar sala e permitir assistir ao vivo** ao criar a sala. Salas não listadas ainda permitem espectadores com o código.
 
 **Para jogar em outro servidor:**

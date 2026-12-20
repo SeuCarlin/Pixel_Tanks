@@ -49,6 +49,12 @@ try{
   await page.waitForFunction(()=>document.querySelector('#inviteQr').naturalWidth>0);
   assert.equal(await page.locator('#inviteLink').inputValue(), 'https://arena.example.com/?room='+code);
   await page.screenshot({path:output+'/invite.png'});
+  await page.click('#toggleInvite');
+  assert.equal(await page.inputValue('#inviteLink'),'https://arena.example.com/?watch='+code);
+  await page.waitForFunction(()=>document.querySelector('#inviteQr').naturalWidth>0);
+  const summary = await fetch(url+'/api/arena');
+  assert.equal(summary.headers.get('access-control-allow-origin'),'*');
+  assert.equal((await summary.json()).open[0].code,code);
   await page.locator('#inviteClose').click();
   await guest.locator('[data-tab="join"]').click();
   await guest.locator('#findRooms').click();
@@ -62,6 +68,17 @@ try{
     await p.locator('#arsenalSave').click();await p.locator('#startButton').click();
   }
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing',null,{timeout:60000});
+  await page.click('#inviteViewers');
+  assert.equal(await page.inputValue('#inviteLink'),'https://arena.example.com/?watch='+code);
+  await page.click('#inviteClose');
+  const direct = await browser.newPage();
+  direct.on('pageerror',e=>errors.push(e.message));
+  await direct.goto(url+'/?watch='+code);
+  if (await direct.locator('#audioPromptSkip').isVisible()) await direct.click('#audioPromptSkip');
+  await direct.waitForFunction(()=>{const s=JSON.parse(window.render_game_to_text());return s.spectatorMode && s.phase==='playing';});
+  await direct.click('#leaveButton');
+  await direct.waitForSelector('#findLive');
+  await direct.close();
   const viewer=await browser.newPage({viewport:{width:390,height:844}});
   viewer.on('pageerror',e=>errors.push(e.message));
   await viewer.addInitScript(()=>localStorage.setItem('tankTutorialSeen','1'));

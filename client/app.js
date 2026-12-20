@@ -468,14 +468,18 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntr
 $('#watchButton').onclick = () => { const v = Object.fromEntries(new FormData($('#joinForm'))); if (!v.code) { toast('Informe o código da sala.'); return; } send(CLIENT.WATCH_ROOM, v); };
 const savedNickname = localStorage.getItem('tankNickname');
 if (savedNickname) { $('#createForm [name="nickname"]').value = savedNickname; $('#joinForm [name="nickname"]').value = savedNickname; }
-const invitedCode = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+const inviteParams = new URLSearchParams(location.search);
+const watchCode = inviteParams.get('watch')?.trim().toUpperCase();
+let invitedCode = watchCode || inviteParams.get('room')?.trim().toUpperCase();
+let pendingWatch = Boolean(!net.worker && watchCode && /^[A-F0-9]{6}$/.test(watchCode));
 if (invitedCode && /^[A-F0-9]{6}$/.test(invitedCode)) {
   document.body.classList.add('invite-entry');
   document.querySelector('.tab[data-tab="join"]').click();
   $('#joinForm [name="code"]').value = invitedCode;
   $('#inviteRoomCode').textContent = invitedCode;
   $('#inviteNotice').hidden = false;
-  requestAnimationFrame(() => $('#joinForm [name="nickname"]').focus());
+  if (pendingWatch) $('#inviteNotice span').textContent = 'Convite para assistir sem ocupar uma vaga.';
+  else requestAnimationFrame(() => $('#joinForm [name="nickname"]').focus());
 }
 function movementPayload(direction, vertical = 0) { return { direction, vertical, arsenal: vertical ? null : selectedWeapon === 'armoredDash' ? 'armoredDash' : null }; }
 function performArmoredDash(direction = renderer.armoredDashDirection()) {
@@ -658,6 +662,7 @@ net.on('BROADCAST_END', () => {
 $('#leaveButton').onclick = () => leaveArena(true);
 function leaveArena(notifyServer) {
   $('#arsenalModal').hidden = $('#rouletteModal').hidden = $('#spectatorBadge').hidden = true;
+  if (!$('#inviteModal').hidden) closeInvite();
   chatHistory.length=0;
   const wasSpectator = spectatorMode; const wasCampaign = game?.campaign; if (notifyServer) send(CLIENT.LEAVE_ROOM); room = null; game = null; playerId = null; spectatorMode = false; document.body.classList.remove('spectating'); sessionStorage.removeItem('tankToken'); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankSpectatorToken'); sessionStorage.removeItem('tankRoomCode'); $('#chatMessages').innerHTML = ''; screen('homeScreen');
   if (wasSpectator && !net.worker) {
@@ -680,7 +685,8 @@ $('#copyCode').onclick = async () => {
   if (!room?.code) return;
   toast(await copyRoomText(room.code) ? `Código ${room.code} copiado! Compartilhe com seus amigos.` : `Não foi possível copiar. Anote o código: ${room.code}`);
 };
-function inviteUrl(origin = location.origin) { const url = new URL(location.pathname, origin); url.searchParams.set('room', room.code); return url.href; }
+let watchInvite = false;
+function inviteUrl(origin = location.origin) { const url = new URL(location.pathname, origin); url.searchParams.set(watchInvite ? 'watch' : 'room', room.code); return url.href; }
 async function inviteOrigins() {
   if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return [{ origin: location.origin, label: 'Este endereço' }];
   try {
@@ -704,16 +710,28 @@ async function copyInviteLink() {
   $('#inviteStatus').textContent = 'Selecione o link acima para copiar manualmente.'; input.focus(); input.select(); return false;
 }
 function showInvite(origin) {
+  $('#inviteTitle').textContent = watchInvite ? 'Convide para assistir' : 'Convide para jogar';
+  $('#inviteExplanation').textContent = watchInvite ? 'O link abre a transmissão sem ocupar uma vaga.' : 'O link preenche o código para entrar na sala.';
+  $('#toggleInvite').hidden = Boolean(game) || spectatorMode;
+  $('#toggleInvite').textContent = watchInvite ? 'GERAR LINK PARA JOGAR' : 'GERAR LINK PARA ASSISTIR';
   const link = inviteUrl(origin);
   $('#inviteLink').value = link;
   const qr = $('#inviteQr');
   qr.hidden = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname);
   if (!qr.hidden) qr.src = '/invite-qr?link=' + encodeURIComponent(link);
 }
-function closeInvite() { $('#inviteModal').hidden = true; document.body.classList.remove('modal-open'); $('#inviteFriends').focus(); }
-$('#inviteFriends').onclick = async () => {
+function closeInvite() { $('#inviteModal').hidden = true; document.body.classList.remove('modal-open'); (game ? $('#inviteViewers') : $('#inviteFriends')).focus(); }
+$('#toggleInvite').onclick = () => {
+  watchInvite = !watchInvite;
+  showInvite($('#inviteAddress').value);
+  $('#inviteStatus').textContent = 'Link atualizado. Copie antes de enviar.';
+};
+$('#inviteViewers').onclick = $('#inviteFriends').onclick = async () => {
+  watchInvite = Boolean(game) || spectatorMode;
   if (!room?.code) return;
+  const sourceRoom = room.code;
   const options = await inviteOrigins();
+  if (room?.code !== sourceRoom) return;
   const address = $('#inviteAddress');
   address.replaceChildren(...options.map(({ origin, label }) => { const option = document.createElement('option'); option.value = origin; option.textContent = label; return option; }));
   address.hidden = $('#inviteAddressLabel').hidden = options.length < 2;
@@ -728,7 +746,7 @@ $('#inviteAddress').onchange = () => { showInvite($('#inviteAddress').value); $(
 $('#copyInviteLink').onclick = copyInviteLink;
 $('#shareInviteLink').onclick = async () => {
   if (!room?.code || !navigator.share) return;
-  try { await navigator.share({ title: `TankDots Wars — ${room.name}`, text: `Entre na minha sala ${room.code} do TankDots Wars!`, url: $('#inviteLink').value }); $('#inviteStatus').textContent = 'Convite compartilhado.'; }
+  try { await navigator.share({ title: `TankDots Wars — ${room.name}`, text: watchInvite ? 'Assista à batalha no TankDots Wars!' : `Entre na minha sala ${room.code} do TankDots Wars!`, url: $('#inviteLink').value }); $('#inviteStatus').textContent = 'Convite compartilhado.'; }
   catch (error) { if (error?.name !== 'AbortError') $('#inviteStatus').textContent = 'Não foi possível compartilhar. Use COPIAR LINK.'; }
 };
 $('#inviteClose').onclick = closeInvite;
@@ -844,7 +862,7 @@ $('#audioTestButton').onclick = async () => {
 };
 function closeAudioPrompt() {
   $('#audioPrompt').hidden = true;
-  if (!localStorage.getItem('tankTutorialSeen')) openTutorial();
+  if (!watchCode && !invitedCode && !localStorage.getItem('tankTutorialSeen')) openTutorial();
 }
 $('#audioPromptEnable').onclick = async () => {
   if (!audio.enabled) audio.enable();
@@ -1362,6 +1380,13 @@ net.on('status', ({ online, replaced }) => {
   if (replaced) { clearSession(); location.replace(location.origin); return; } $('.status').classList.toggle('online', online); $('#connectionText').textContent = online ? 'servidor online' : 'reconectando';
   if (net.worker) return;
   const code = room?.code || sessionStorage.getItem('tankRoomCode');
+  if (online && pendingWatch) {
+    pendingWatch = false;
+    if (code !== watchCode || !sessionStorage.getItem('tankSpectatorToken')) {
+      send(CLIENT.WATCH_ROOM,{code:watchCode,nickname:localStorage.getItem('tankNickname') || ''});
+      return;
+    }
+  }
   if (!code || (invitedCode && invitedCode !== code && !room)) return;
   if (!online) { toast('Conexão perdida • vaga reservada por 60 segundos'); return; }
   const token = sessionStorage.getItem('tankToken') || sessionStorage.getItem('tankSpectatorToken');
@@ -1369,7 +1394,14 @@ net.on('status', ({ online, replaced }) => {
   restoringSeat = true;
   send(spectatorMode ? CLIENT.WATCH_ROOM : CLIENT.JOIN_ROOM, { code, token, accountToken: accountUI.token() });
  });
-net.on(SERVER.WELCOME, (data) => { if (data.protocolVersion !== PROTOCOL_VERSION) { serverCompatible = false; $('#serverMismatch').hidden = false; $('#connectionText').textContent = 'versões diferentes'; return; } serverCompatible = true; $('#serverMismatch').hidden = true; if (data.playerId) { sessionStorage.removeItem('tankSpectatorToken'); spectatorMode = false; playerId = data.playerId; renderer.setPlayer(playerId); sessionStorage.setItem('tankPlayerId', data.playerId); sessionStorage.setItem('tankToken', data.token); } else if (data.spectator) { spectatorMode = true; playerId = null; renderer.setPlayer(null); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankToken'); sessionStorage.setItem('tankSpectatorToken', data.token); document.body.classList.add('spectating'); $('#spectatorBadge').hidden = false; } });
+net.on(SERVER.WELCOME, (data) => { if (data.protocolVersion !== PROTOCOL_VERSION) { serverCompatible = false; $('#serverMismatch').hidden = false; $('#connectionText').textContent = 'versões diferentes'; return; } serverCompatible = true; $('#serverMismatch').hidden = true; if (data.playerId) { sessionStorage.removeItem('tankSpectatorToken'); spectatorMode = false; playerId = data.playerId; renderer.setPlayer(playerId); sessionStorage.setItem('tankPlayerId', data.playerId); sessionStorage.setItem('tankToken', data.token); } else if (data.spectator) {
+    if (watchCode && invitedCode) {
+      invitedCode = null;
+      history.replaceState(null,'',location.pathname);
+      $('#inviteNotice').hidden = true;
+      document.body.classList.remove('invite-entry');
+    }
+    spectatorMode = true; playerId = null; renderer.setPlayer(null); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankToken'); sessionStorage.setItem('tankSpectatorToken', data.token); document.body.classList.add('spectating'); $('#spectatorBadge').hidden = false; } });
 net.on(SERVER.ERROR, ({ message }) => {
   if (restoringSeat) {
     restoringSeat = false; room = game = playerId = null; spectatorMode = false;
@@ -1556,6 +1588,7 @@ function renderRoom() {
   locate.title = spectatorMode ? 'Centralizar no tanque do turno' : 'Centralizar no meu tanque';
   locate.setAttribute('aria-label',locate.title);
   $('#leaveButton').title = spectatorMode ? 'Sair da transmissão' : 'Voltar ao saguão e ser substituído por um bot';
+  $('#inviteViewers').hidden = Boolean(net.worker) || room.phase !== 'playing';
   $('#stopWatching').hidden = !spectatorMode;
   $('#spectatorBadge').textContent = '◉ ASSISTINDO • ' + (room.spectatorCount || 0);
   $('#restartButton').hidden = !host || room.phase === 'lobby'; $('#spectatorBadge').hidden = !spectatorMode;

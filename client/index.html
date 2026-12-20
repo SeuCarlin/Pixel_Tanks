@@ -147,6 +147,7 @@
         <button id="soundButton" class="icon-button" aria-label="Ativar ou desativar som">♪</button>
         <button id="audioSettingsButton" class="icon-button" aria-label="Ajustar volumes" title="Ajustar volumes">♫</button>
         <button id="restartButton" class="icon-button restart-button" title="Reiniciar a partida" hidden>↻</button>
+        <button id="inviteViewers" class="icon-button" type="button" hidden title="Convidar espectadores" aria-label="Convidar espectadores">↗</button>
         <button id="leaveButton" class="icon-button leave-button" title="Voltar ao saguão e ser substituído por um bot">SAIR</button>
       </div>
       <div id="canvasWrap" class="canvas-wrap">
@@ -287,7 +288,8 @@
       <button id="inviteClose" class="invite-close" type="button" aria-label="Fechar convite">×</button>
       <p class="eyebrow">ESQUADRÃO REUNIDO</p>
       <h2 id="inviteTitle">Convide seus amigos</h2>
-      <p>Compartilhe este link para entrar diretamente na sala, sem digitar o código.</p>
+      <p id="inviteExplanation">Compartilhe o link da sala.</p>
+      <button type="button" class="secondary" id="toggleInvite">GERAR LINK PARA ASSISTIR</button>
       <label id="inviteAddressLabel" for="inviteAddress" hidden>ENDEREÇO DO ANFITRIÃO</label>
       <select id="inviteAddress" aria-label="Endereço para convite" hidden></select>
       <img id="inviteQr" alt="QR Code para entrar nesta sala" width="164" height="164" hidden>

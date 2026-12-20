@@ -51,11 +51,15 @@ app.post('/api/account/unlock', (req, res) => {
 app.use((req, res, next) => { if (/\.(?:html|js|css)$/.test(req.path) || req.path === '/') res.set('Cache-Control', 'no-cache, max-age=0, must-revalidate'); next(); });
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared')));
 app.use(express.static(path.join(__dirname, '..', 'client')));
+// Only public summaries cross origins. Account and room state endpoints stay same-origin.
+app.get('/api/arena', (_req,res) => res.set({
+  'Access-Control-Allow-Origin':'*', 'Cache-Control':'no-store'
+}).json({instance:process.env.TANKDOTS_INSTANCE,open:rooms.openRooms(),live:rooms.liveRooms()}));
 app.get('/api/live', (_req,res) => res.set('Cache-Control','no-store').json(rooms.liveRooms()));
 app.get('/api/rooms', (_req, res) => res.set('Cache-Control', 'no-store').json(rooms.openRooms()));
 app.get('/invite-qr', (req, res) => {
   const link = req.query.link;
-  if (typeof link !== 'string' || !/^https?:\/\/[a-z0-9.:[\]\-]+\/\?room=[A-F0-9]{6}$/i.test(link) || link.length > 340) return res.sendStatus(400);
+  if (typeof link !== 'string' || !/^https?:\/\/[a-z0-9.:[\]\-]+\/\?(?:room|watch)=[A-F0-9]{6}$/i.test(link) || link.length > 340) return res.sendStatus(400);
   const qr = qrcode(0, 'M');
   qr.addData(link);
   qr.make();

@@ -55,11 +55,19 @@ try {
   await context.route(arena+'/health', route => route.fulfill({
     json:{ok:true,instance:available?'current':'stale',protocolVersion:PROTOCOL_VERSION},headers:{'Access-Control-Allow-Origin':'*'}
   }));
+  await context.route(arena+'/api/arena', route=>route.fulfill({
+    json:{instance:'current',open:[{name:'Arena de treino',code:'AB1234',count:2,capacity:6,map:'crystal'}],
+      live:[{name:'Duelo no gelo',code:'ABCDEF',round:3,alive:2,map:'hills'}]},
+    headers:{'Access-Control-Allow-Origin':'*'}
+  }));
   await page.locator('#accountButton').click();
   await page.getByText('TENTAR NOVAMENTE',{exact:true}).click({trial:true});
   available = true;
   await page.locator('[data-official]').click();
   await page.getByText('ENTRAR NA ARENA →',{exact:true}).waitFor();
+  assert.equal(await page.locator('.arena-preview.room').getAttribute('href'),arena+'/?room=AB1234');
+  assert.equal(await page.locator('.arena-preview.watch').getAttribute('href'),arena+'/?watch=ABCDEF');
+  await host.screenshot({path:path.join(output,'arena-preview.png')});
   await page.locator('.online-host-guide summary').click();
   assert.equal(await page.locator('.online-host-guide').getAttribute('open'), '');
   assert.match(await page.locator('.online-host-guide').textContent(), /INICIAR_ONLINE.bat/);
@@ -78,7 +86,7 @@ try {
   await page.goto(url);
   await page.locator('#audioPromptSkip').click();
   await page.locator('#trainingStart').click();
-  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', { timeout: 30000 });
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', null, { timeout: 30000 });
   await page.locator('#trainingClose').click();
   await page.waitForTimeout(1000);
   assert.equal((await state()).players.length, 2);
@@ -114,15 +122,15 @@ try {
   }
   await page.locator('#arsenalSave').click();
   await page.locator('#startButton').click();
-  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', { timeout: 60000 });
-  await page.waitForFunction(() => !document.querySelector('#fireButton').disabled, { timeout: 60000 });
+  await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.querySelector('#fireButton').disabled, null, { timeout: 60000 });
   const before = await state();
   await context.setOffline(true);
   await page.locator('#fireButton').click();
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).shots.length > 0);
   await host.screenshot({ path: path.join(output, 'offline-shot.png') });
   await page.waitForFunction(turn => JSON.parse(window.render_game_to_text()).turn > turn, before.turn, { timeout: 60000 });
-  await page.waitForFunction(() => { const s = JSON.parse(window.render_game_to_text()); return s.currentPlayerId === s.localPlayerId && !document.querySelector('#fireButton').disabled; }, { timeout: 90000 });
+  await page.waitForFunction(() => { const s = JSON.parse(window.render_game_to_text()); return s.currentPlayerId === s.localPlayerId && !document.querySelector('#fireButton').disabled; }, null, { timeout: 90000 });
   await host.screenshot({ path: path.join(output, 'offline-after-bots.png') });
   await writeFile(path.join(output, 'state.json'), JSON.stringify(await state(), null, 2));
   // Network-off errors from late lazy media requests are recorded separately.

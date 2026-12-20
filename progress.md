@@ -1143,3 +1143,9 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 ## Transmissões públicas
 - Entrar → Assistir ao vivo lista apenas partidas públicas em combate. Espectador pode conversar e focar o tanque do turno. Encerramento e expiração de espectadores tratados no servidor.
 - 466 testes aprovados, QA com jogador, convidado e espectador mobile, retomada, foco, saída e permissões no servidor público. Pacotes Windows e itch.io validados. Upload itch.io pendente.
+
+## 2026-12-20 — Convites e revisão visual
+- Servidor público e painel do itch exibem salas públicas disponíveis e partidas para assistir. Convite direto de espectador e QR no lobby.
+- Teste manual no treino e scripts/qa-visual-arena.mjs (servidor local na porta 3000): Leque de Cobre 1280x720, Núcleo de Plasma com toque 844x390 e Granada de Impulso 1024x768. Capturas em output/web-game/visual-arena; retrato pede rotação.
+- Liberado espaço ao lado do minimapa e separadas as mensagens de impacto, com nomes de objetos em português.
+- 466 testes passaram; qa-progression, qa-public-host, qa-itch e qa-host-package passaram. Celular simulado, não físico. Pacotes locais, sem publicação no itch.

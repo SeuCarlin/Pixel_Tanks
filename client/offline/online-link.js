@@ -1,3 +1,4 @@
+import { BIOMES } from './shared/biomes.js';
 import { PROTOCOL_VERSION } from './shared/protocol.js';
 
 async function findArena(signal) {
@@ -11,7 +12,29 @@ async function findArena(signal) {
   if (!health.ok) throw Error('offline');
   const status = await health.json();
   if (!status.ok || status.instance !== instance || status.protocolVersion !== PROTOCOL_VERSION) throw Error('version');
-  return url;
+  return {url,instance};
+}
+
+function renderMatches(panel, url, {open,live}) {
+  panel.replaceChildren();
+  for (const [key, rows] of [['room',open],['watch',live]]) {
+    for (const entry of rows) {
+      if (!/^[A-F0-9]{6}$/.test(entry.code)) continue;
+      const link = document.createElement('a');
+      link.href = url+'/?'+key+'='+entry.code;
+      link.className = 'arena-preview '+key;
+      const name = document.createElement('b'), meta = document.createElement('small');
+      name.textContent = entry.name;
+      const biome = BIOMES[entry.map]?.name || 'Arena';
+      meta.textContent = biome+' · '+(key==='room'
+        ? entry.count+'/'+entry.capacity+' vagas ocupadas'
+        : (entry.paused?'Pausa':'Rodada '+entry.round)+' · '+entry.alive+' vivos');
+      const action = document.createElement('strong');
+      action.textContent = key==='room' ? 'ENTRAR →' : '◉ ASSISTIR';
+      link.append(name,meta,action);
+      panel.append(link);
+    }
+  }
 }
 
 function install() {
@@ -27,18 +50,41 @@ function install() {
     const input = modal.querySelector('input'); input.value = localStorage.getItem('tankOnlineServer') || configured;
     const official = modal.querySelector('[data-official]');
     const status = modal.querySelector('[data-status]');
+    const panel = document.createElement('div');
+    panel.className = 'arena-preview-list';
+    const refresh = document.createElement('button');
+    refresh.className = 'secondary';
+    refresh.textContent = '↻ ATUALIZAR PARTIDAS';
+    refresh.onclick = check;
+    official.after(panel,refresh);
     let request;
     async function check() {
+      panel.replaceChildren();
+      refresh.hidden = true;
       request = new AbortController();
       const timeout = setTimeout(() => request.abort(), 9000);
       official.disabled = true;
       official.textContent = 'VERIFICANDO CONEXÃO…';
       status.textContent = 'Buscando o servidor do anfitrião.';
       try {
-        const url = await findArena(request.signal);
+        const {url,instance} = await findArena(request.signal);
         status.textContent = '● ONLINE • Entre e busque salas abertas ou crie a sua.';
         official.textContent = 'ENTRAR NA ARENA →';
         official.onclick = () => location.assign(url);
+        official.disabled = false;
+        try {
+          const response = await fetch(url+'/api/arena',{signal:request.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          if (data.instance !== instance || !Array.isArray(data.open) || !Array.isArray(data.live)) throw Error();
+          renderMatches(panel,url,data);
+          status.textContent = data.open.length || data.live.length
+            ? '● ONLINE • Salas abertas: '+data.open.length+' · Ao vivo: '+data.live.length
+            : '● ONLINE • Nenhuma partida pública agora. Entre para criar a sua.';
+        } catch {
+          status.textContent = '● ONLINE • Lista indisponível. Entre para buscar partidas.';
+        }
+        refresh.hidden = false;
       } catch {
         status.textContent = 'Arena indisponível. Tente novamente, use um convite ou jogue localmente.';
         official.textContent = 'TENTAR NOVAMENTE';
@@ -50,9 +96,9 @@ function install() {
     }
     check();
     modal.querySelector('[data-cancel]').onclick = () => { request.abort(); modal.remove(); };
-    modal.querySelector('form').onsubmit = event => { event.preventDefault(); try { const url = new URL(input.value); if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) throw new Error('Use um endereço HTTPS.'); localStorage.setItem('tankOnlineServer',url.origin); const room = url.searchParams.get('room')?.toUpperCase();
+    modal.querySelector('form').onsubmit = event => { event.preventDefault(); try { const url = new URL(input.value); if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) throw new Error('Use um endereço HTTPS.'); localStorage.setItem('tankOnlineServer',url.origin); const key = url.searchParams.has('watch') ? 'watch' : 'room'; const room = url.searchParams.get(key)?.toUpperCase();
       const target = new URL(url.origin);
-      if (room && /^[A-F0-9]{6}$/.test(room)) target.searchParams.set('room',room);
+      if (room && /^[A-F0-9]{6}$/.test(room)) target.searchParams.set(key,room);
       location.assign(target.href); } catch(error){modal.querySelector('[role="status"]').textContent=error.message;} };
     document.body.append(modal); modal.querySelector('[data-cancel]').focus({preventScroll:true});
   };

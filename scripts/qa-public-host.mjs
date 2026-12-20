@@ -10,6 +10,12 @@ try{
   for(let i=0;i<2;i++){const socket=new WebSocket(origin.replace(/^http/,'ws'));sockets.push(socket);const welcome=wait(socket,'WELCOME');await once(socket,'open');await welcome;}
   const first=wait(sockets[0],'ROOM_STATE');sockets[0].send(JSON.stringify({type:'CREATE_ROOM',payload:{nickname:'Teste rede 1',rules:{maxPlayers:2,botCount:0}}}));const room=await first;
   assert.equal(room.players[0].classOffer.length,4);
+  const listing=await fetch(origin+'/api/arena');
+  assert.equal(listing.headers.get('access-control-allow-origin'),'*');
+  const {open,live}=await listing.json();
+  assert.ok(![...open,...live].some(entry=>entry.code===room.code));
+  const qr=await fetch(origin+'/invite-qr?link='+encodeURIComponent(origin+'/?watch='+room.code));
+  assert.equal(qr.status,200);
   const second=wait(sockets[1],'ROOM_STATE');sockets[1].send(JSON.stringify({type:'JOIN_ROOM',payload:{nickname:'Teste rede 2',code:room.code}}));
   assert.equal((await second).players.length,2);
   const pong=wait(sockets[1],'PONG');sockets[1].send(JSON.stringify({type:'PING'}));await pong;
