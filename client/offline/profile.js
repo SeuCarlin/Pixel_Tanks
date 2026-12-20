@@ -1,3 +1,4 @@
+import { creditMission } from '../../shared/campaign.js';
 import { progressionState, matchRewards } from '../../shared/progression.js';
 
 const key = 'tankdots.device.v1';
@@ -43,6 +44,7 @@ export function recordLocalMatch(game,hostId) {
     }
   }
   const rewards = matchRewards(entry.metrics,won);
+  creditMission(account, game.campaign, won, rewards);
   account.lastMatch = game.matchAwards.matchId;
   account.lastRewards = rewards;
   account.progression = {xp:state.xp+rewards.xp,balance:state.balance+rewards.dots,owned:state.owned};

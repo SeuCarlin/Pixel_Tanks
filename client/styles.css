@@ -740,3 +740,22 @@ body.player-turn .canvas-wrap{box-shadow:inset 0 0 0 3px #b7ec58, inset 0 0 42px
 .official-arena strong{color:#caff31;letter-spacing:1px}
 .official-arena span{font-size:13px;line-height:1.5;color:#e6f6fe}
 .official-arena button{width:100%}
+
+#campaignStart{width:100%;display:flex;justify-content:space-between;align-items:center;color:#caff31;border-color:#799d37;margin:10px 0;background:linear-gradient(105deg,#243a1b,#0c1c26)}
+#campaignMap{margin:auto;width:min(920px,95vw);max-height:92dvh;overflow:auto;background:radial-gradient(ellipse at top right,#203a46,transparent 65%),#081522;color:#edf8ff;padding:clamp(14px,3vw,32px);border:1px solid #65889b;box-shadow:0 0 0 5px #09141e}
+#campaignMap::backdrop{background:#020910de}
+#campaignMap form{float:right}
+#campaignMap h2{font-size:clamp(24px,4vw,44px);margin:8px 0;color:#f6fff0}
+#campaignProgress,#campaignHint{font:13px/1.5 monospace;color:#bad3de}
+#campaignTrack{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+#campaignTrack button{display:flex;align-items:center;gap:12px;padding:14px;background:#102435;border:1px solid #41576d;text-align:left;color:#c8dce7;white-space:normal;font:14px/1.35 Arial,sans-serif;min-width:0}
+#campaignTrack img{width:32%;image-rendering:pixelated;object-fit:contain}
+#campaignTrack small,#campaignTrack strong{display:block;font:700 11px/1.3 monospace;letter-spacing:.3px;color:#a4e6ff}
+#campaignTrack strong{margin-top:10px;color:#ffc870}
+#campaignTrack b{display:block;font-size:17px;margin:5px 0;color:white}
+#campaignTrack button:disabled{filter:grayscale(.85);opacity:.66}
+#campaignTrack button.current,#campaignTrack button:enabled:hover{border-color:#caff31;background:#203d35}
+#campaignTrack button:focus-visible{outline:2px solid #caff31;outline-offset:2px}
+#campaignTrack .cleared small,#campaignTrack .current small{color:#caff31}
+@media(max-width:820px){#campaignTrack{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#campaignTrack{grid-template-columns:1fr}#campaignTrack img{max-width:70px}}

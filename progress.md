@@ -1127,3 +1127,7 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 ## Portal da arena oficial
 - Atalhos do autor, verificação HTTPS da instância e registro arena-live separado. A edição itch permite conectar com um clique ou usar convite.
 - 455 testes, QA Windows e iframe offline, verificação real Chromium mobile e dois WebSockets públicos. Pendente upload do ZIP no itch.io.
+
+## Operação Titã
+- Seis missões solo com regras fixas, desbloqueio sequencial e bônus únicos. Progresso na conta online ou no perfil do navegador local.
+- 457 testes passaram, testes de dois jogadores e pacote Windows, telas de campanha em 390px e desktop, preparação no iframe e disparo offline. Arena reiniciada sem conexões ativas e portal atualizado. Publicação itch.io pendente.

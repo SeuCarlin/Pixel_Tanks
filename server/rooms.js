@@ -1,3 +1,4 @@
+import { campaignRules, missions } from '../shared/campaign.js';
 import crypto from 'node:crypto';
 import { CLASS_BALANCE, CLASS_DEFS, CLASS_STATS, DEFAULT_ARSENAL, PLAYER_COLORS, SELECTABLE_ARSENAL_ITEMS, TEAM_COLORS } from '../shared/constants.js';
 import { createGame, sanitizeRules } from './game.js';
@@ -61,9 +62,16 @@ function syncBotClasses(room) {
 export class RoomManager {
   constructor(options = {}) { this.rooms = new Map(); this.collectionFor = options.collectionFor; }
   create(socket, payload = {}) {
+    const stage = payload.campaign;
+    if (stage != null) {
+      const completed = this.collectionFor?.(payload.accountId)?.campaign || 0;
+      payload = { nickname:payload.nickname, accountId:payload.accountId,
+        rules:campaignRules(stage, completed), roomName:missions[stage-1].name };
+    }
     let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (this.rooms.has(code));
     const player = this.makePlayer(socket, payload.nickname, 0, payload.accountId);
     const rules = sanitizeRules(payload.debugMode ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 50, turnSeconds: 90, powerupCount: 0, gameSpeed: 1, mapType: 'flat', health: 300, gameMode: 'ffa', classesEnabled: true, mines: false, enabledEvents: [] } : payload.quickTraining ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 10, turnSeconds: 30, powerupCount: 16, gameSpeed: 1, mapType: 'flat', health: 200, gameMode: 'ffa', classesEnabled: true, mines: false } : payload.rules);
+    if (stage != null) rules.campaign = stage;
     rules.training = Boolean(payload.quickTraining);
     rules.debugMode = Boolean(payload.debugMode);
     if (rules.variant === 'boss') rules.botCount = 1;
@@ -196,6 +204,7 @@ export class RoomManager {
   rerollScenario(code, playerId) {
     const room = this.rooms.get(code);
     if (!room || room.hostId !== playerId) throw new Error('Apenas o anfitrião pode sortear outro cenário.');
+    if (room.rules.campaign) throw new Error('O cenário da campanha é fixo.');
     if (room.game) throw new Error('O cenário só pode ser sorteado antes da partida.');
     let nextSeed = crypto.randomInt(100000, 999999);
     while (nextSeed === room.mapSeed || room.rules.mapType === 'random' && resolveTerrainType(nextSeed, room.rules.mapType) === room.mapTypeResolved) nextSeed = crypto.randomInt(100000, 999999);

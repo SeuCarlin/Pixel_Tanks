@@ -14,7 +14,7 @@ export function renderMatchRecords(result, playerId, players = []) {
   const own = result.players.find((entry) => entry.playerId === playerId);
   if (!own) return '<p class="record-empty">Assista à conclusão para ver os destaques da arena.</p>';
   const metrics = own.metrics;
-  const rewardHtml = own.rewards ? `<div class="match-record"><span><small>RECOMPENSA DA PARTIDA</small><b>+${own.rewards.dots} Battle Dots • +${own.rewards.xp} XP</b></span></div>` : '';
+  const rewardHtml = own.rewards ? `<div class="match-record"><span><small>RECOMPENSA DA PARTIDA</small><b>+${own.rewards.dots} Battle Dots • +${own.rewards.xp} XP${own.rewards.campaignBonus ? " • inclui " + own.rewards.campaignBonus + " pela primeira vitória na missão" : ""}</b></span></div>` : '';
   const values = rewardHtml + MEDAL_DEFS.map((definition) => {
     const value = medalValue(metrics, definition.id);
     const shown = value === null ? '—' : definition.id === 'gameplaySeconds' ? duration(metrics.playMs) : `${format(value)} ${definition.unit}`;

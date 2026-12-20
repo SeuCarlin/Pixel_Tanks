@@ -1,3 +1,4 @@
+import { creditMission } from '../shared/campaign.js';
 import crypto from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -107,6 +108,7 @@ export class AccountStore {
         }
       }
       const rewards = matchRewards(entry.metrics, won);
+      creditMission(account, room.game.campaign, won, rewards);
       entry.rewards = rewards;
       account.progression = { xp: previousProgress.xp + rewards.xp, balance: previousProgress.balance + rewards.dots, owned: previousProgress.owned };
       account.progression.owned = progressionState(account).owned;

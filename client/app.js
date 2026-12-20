@@ -1,3 +1,4 @@
+import { missions } from '/shared/campaign.js';
 import { playTacticalReplay } from './tactical-replay.js';
 import { maxShotPower } from '/shared/aim-range.js';
 import { CLIENT, PROTOCOL_VERSION, SERVER } from '/shared/protocol.js';
@@ -308,6 +309,40 @@ function syncBotCapacity() { const humans = Math.max(1, Number($('#createForm [n
 createBots.addEventListener('change', syncBotCapacity);
 $('#createForm [name="localPlayers"]')?.addEventListener('change', syncBotCapacity);
 $('#quickPreset').onclick = () => { const form = $('#createForm'); for (const [name, value] of Object.entries({ maxPlayers: '2', botCount: '1', botDifficulty: 'normal', turnSeconds: '15', roundLimit: '10', gameSpeed: '1.5', powerupCount: '12', mapType: 'random', gameMode: 'ffa' })) form.elements[name].value = value; syncTeamOptions(); toast('Partida rápida pronta: 1 bot, 10 rodadas e turnos de 15s.'); };
+async function openCampaign() {
+  const profile = await accountUI.refresh();
+  const cleared = profile?.progression?.campaign || 0;
+  const map = $('#campaignMap');
+  $('#campaignProgress').textContent = cleared + ' / ' + missions.length + ' MISSÕES • ' +
+    (cleared === missions.length ? 'OPERAÇÃO CONCLUÍDA' : Math.floor(cleared * 100 / missions.length) + '% CONCLUÍDO');
+  $('#campaignHint').textContent = !profile ? 'Entre ou crie uma conta para iniciar e salvar a campanha neste servidor.' :
+    (accountUI.local ? 'Progresso neste navegador.' : 'Progresso nesta conta.') + ' Bônus só na primeira vitória. Partidas livres não avançam a campanha.';
+  $('#campaignTrack').replaceChildren(...missions.map((mission, i) => {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.disabled = i > cleared;
+    node.dataset.stage = i+1;
+    node.className = i < cleared ? 'cleared' : i === cleared ? 'current' : '';
+    node.innerHTML = '<img alt="" src="./assets/' + mission.art + '.png"><span><small>0' + (i+1) + ' / ' +
+      (node.disabled ? 'BLOQUEADA' : i < cleared ? '✓ CONCLUÍDA' : 'DISPONÍVEL') + '</small><b>' +
+      mission.name + '</b>' + mission.goal + '<strong>' + (i < cleared ? 'JOGAR NOVAMENTE' :
+      '+' + mission.bonus + ' BATTLE DOTS') + '</strong></span>';
+    node.onclick = () => {
+      map.close();
+      if (!profile) { accountUI.show(); return; }
+      const nickname = $('#createForm [name="nickname"]').value.trim() || profile.username || 'Cadete';
+      send(CLIENT.CREATE_ROOM,{nickname, campaign:i+1, accountToken:accountUI.token()});
+    };
+    return node;
+  }));
+  map.showModal();
+  map.querySelector('.current, .cleared')?.focus();
+}
+$('#campaignStart').onclick = openCampaign;
+$('#campaignReturn').onclick = () => {
+  $('#leaveButton').click();
+  openCampaign();
+};
 $('#trainingStart').onclick = () => { const nickname = $('#createForm [name="nickname"]').value.trim() || 'Cadete'; localStorage.setItem('tankNickname', nickname); send(CLIENT.CREATE_ROOM, { nickname, roomName: 'Treino guiado', quickTraining: true, accountToken: accountUI.token() }); };
 let testSequence = '';
 let testModeRequested = false;
@@ -552,7 +587,7 @@ $('#restartButton').onclick = () => { if (room?.rules?.debugMode) { send(CLIENT.
 $('#pauseGameButton').onclick = () => { send(CLIENT.SET_SOLO_CONTROL, { action: 'pause', paused: !game?.paused }); audio.ui('confirm'); };
 $('#resumeGameButton').onclick = () => { send(CLIENT.SET_SOLO_CONTROL, { action: 'pause', paused: false }); audio.ui('confirm'); };
 $('#botSpeedButton').onclick = () => { const speeds = [1, 2, 4]; const next = speeds[(speeds.indexOf(game?.botSpeed || 1) + 1) % speeds.length]; send(CLIENT.SET_SOLO_CONTROL, { action: 'botSpeed', speed: next }); audio.ui('select'); toast(`TURNOS DOS BOTS ×${next}`); };
-$('#leaveButton').onclick = () => { const wasSpectator = spectatorMode; send(CLIENT.LEAVE_ROOM); room = null; game = null; playerId = null; spectatorMode = false; document.body.classList.remove('spectating'); sessionStorage.removeItem('tankToken'); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankSpectatorToken'); sessionStorage.removeItem('tankRoomCode'); $('#chatMessages').innerHTML = ''; screen('homeScreen'); toast(wasSpectator ? 'Você saiu da transmissão.' : 'Você saiu da partida. Um bot assumiu seu tanque.'); };
+$('#leaveButton').onclick = () => { const wasSpectator = spectatorMode; const wasCampaign = game?.campaign; send(CLIENT.LEAVE_ROOM); room = null; game = null; playerId = null; spectatorMode = false; document.body.classList.remove('spectating'); sessionStorage.removeItem('tankToken'); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankSpectatorToken'); sessionStorage.removeItem('tankRoomCode'); $('#chatMessages').innerHTML = ''; screen('homeScreen'); toast(wasCampaign ? 'Missão encerrada.' : wasSpectator ? 'Você saiu da transmissão.' : 'Você saiu da partida. Um bot assumiu seu tanque.'); };
 $('#chatForm').onsubmit = (event) => { event.preventDefault(); const input = $('#chatInput'); const text = input.value.trim(); if (text) send(CLIENT.CHAT, { text }); input.value = ''; input.blur(); $('#chatPanel').classList.remove('open'); };
 async function copyRoomText(value, field = null) {
   try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(value); return true; } } catch { /* HTTP local pode bloquear a API moderna. */ }
@@ -1419,7 +1454,9 @@ function renderRoom() {
   const difficultyNames = { easy: 'FÁCIL', normal: 'NORMAL', hard: 'DIFÍCIL' };
   $('#rulesList').innerHTML = Object.entries(labels).filter(([key]) => key === 'teamCount' ? ['teams', 'teamHill'].includes(room.rules.gameMode) : key === 'friendlyFire' ? ['coop', 'teams', 'teamHill'].includes(room.rules.gameMode) : true).map(([key, label]) => `<div><dt>${label}</dt><dd>${key === 'friendlyFire' ? room.rules.friendlyFire ? 'ATIVADO' : 'DESATIVADO' : room.rules[key] === true ? 'ATIVADAS' : room.rules[key] === false ? 'DESATIVADAS' : Array.isArray(room.rules[key]) ? `${room.rules[key].length} HABILITADOS` : key === 'seed' && !room.rules.seed ? 'ALEATÓRIA' : key === 'mapType' ? BIOMES[room.rules.mapType]?.name || 'ALEATÓRIO' : key === 'botDifficulty' ? difficultyNames[room.rules[key]] : key === 'gameMode' ? ({ boss: 'TITÃ', chaos: 'CAOS', coop: 'COOP', teams: 'VS EQUIPES', teamHill: 'DOMÍNIO POR EQUIPES', ffa: 'CADA UM POR SI', hill: 'REI DA COLINA', survival: 'SOBREVIVÊNCIA' }[room.rules.variant || room.rules[key]]) : key === 'teamCount' ? `${room.rules[key]} EQUIPES` : escapeHtml(String(room.rules[key]))}</dd></div>`).join('');
   const me = room.players.find((player) => player.id === playerId); const host = playerId === room.hostId; const readyCount = room.players.filter((player) => player.ready).length;
-  $('#rerollScenarioButton').hidden = spectatorMode || !host;
+  $('#rerollScenarioButton').hidden = spectatorMode || !host || Boolean(room.rules.campaign);
+  const mission = missions[room.rules.campaign-1];
+  if (mission) $('#lobbyIntro').textContent = 'MISSÃO ' + room.rules.campaign + ' • ' + mission.goal + ' ' + $('#lobbyIntro').textContent;
   $('#rerollScenarioButton').disabled = false;
   $('#rerollScenarioButton').innerHTML = `SORTEAR CENÁRIO <b>↻ ${room.scenarioRerolls || 0}</b>`;
   $('#lobbyReadyCount').textContent = `${readyCount} / ${room.players.length} PRONTOS`;
@@ -1696,6 +1733,9 @@ function renderHud() {
 function renderResult() {
   const me = game.players.find((player) => player.id === playerId); const coopVictory = game.mode === 'coop' && game.winningTeam === 'humans'; const teamVictory = ['teams', 'teamHill'].includes(game.mode) && me?.team === game.winningTeam; const personalVictory = game.winner === playerId || coopVictory || teamVictory;
   if (!resultSoundPlayed) { audio.victory(personalVictory); resultSoundPlayed = true; accountUI.refresh(); }
+  $('#campaignReturn').hidden = !game.campaign || spectatorMode;
+  $('#campaignReturn').textContent = personalVictory && !game.freePlay && game.campaign < missions.length
+    ? 'ESCOLHER PRÓXIMA MISSÃO →' : 'MAPA DA CAMPANHA →';
   $('#shotReplay').hidden = !lastShot;
   if (lastShot) $('#shotReplay').textContent = '▶ REVER DISPARO • ' + lastShot.label;
   screen('resultScreen'); const winner = game.players.find((p) => p.id === game.winner); const teamNumber = String(game.winningTeam || '').split('-').at(-1); $('#winnerName').textContent = game.mode === 'coop' ? (coopVictory ? 'MISSÃO CUMPRIDA!' : 'EQUIPE ELIMINADA') : game.mode === 'teamHill' && game.finishedByObjective ? `EQUIPE ${teamNumber} DOMINOU!` : game.mode === 'teams' || game.mode === 'teamHill' ? (game.winningTeam ? `EQUIPE ${teamNumber} VENCEU!` : 'EMPATE') : game.mode === 'survival' && game.winner === playerId ? 'VOCÊ SOBREVIVEU!' : game.mode === 'hill' && game.finishedByObjective ? (winner?.id === playerId ? 'COLINA CONQUISTADA!' : `${winner?.nickname || 'TANQUE'} DOMINOU A COLINA`) : winner?.id === playerId ? 'VITÓRIA!' : winner ? `${winner.nickname} VENCEU` : 'EMPATE';
@@ -1705,7 +1745,7 @@ function renderResult() {
   $('#resultSummary').innerHTML = `<span><small>DECISÃO</small><b>${reasonLabels[game.endReason] || 'FIM DE COMBATE'}</b></span><span><small>MVP</small><b>${escapeHtml(top?.nickname || '—')}</b></span><span><small>RODADAS</small><b>${game.roundNumber || 1}/${game.roundLimit}</b></span>`;
   $('#ranking').innerHTML = `<div class="rank-head"><span>POS.</span><span>COMANDANTE</span><span>PLACAR</span><span>COMBATE</span></div>${ranked.map((p, i) => `<div class="rank-row${p.id === game.winner ? ' winner' : ''}" style="--rank-color:${p.color}"><b>#${i + 1}</b><span><i style="background:${p.color}"></i>${escapeHtml(p.nickname)}<small>${p.alive ? `${p.health} HP` : 'ELIMINADO'}</small></span><strong>${p.finalScore}</strong><span>${p.eliminations || 0} KOs • ${p.stats?.damage || 0} DANO • ${p.stats?.destruction || 0} DEST.</span></div>`).join('')}`;
   $('#matchRecords').innerHTML = renderMatchRecords(game.matchAwards, playerId, game.players);
-  $('#accountSaveNote').textContent = game.freePlay || game.variant === 'chaos' ? 'Partida livre (ALLFREE ou Caos) • sem XP ou Battle Dots.' : game.debugMode || game.training ? 'O modo de teste e o tutorial exibem medalhas, mas não alteram o perfil.' : accountUI.token() ? 'Seus números e medalhas foram salvos no perfil deste servidor.' : 'Você jogou como visitante. Crie uma conta agora para guardar este resultado.';
+  $('#accountSaveNote').textContent = game.freePlay || game.variant === 'chaos' ? 'Partida livre • sem XP ou Battle Dots.' : game.debugMode || game.training ? 'O modo de teste e o tutorial exibem medalhas, mas não alteram o perfil.' : accountUI.token() ? 'Seus números e medalhas foram salvos no perfil deste servidor.' : 'Você jogou como visitante. Crie uma conta agora para guardar este resultado.';
   $('#accountSaveNote').onclick = !accountUI.token() ? () => accountUI.show() : null;
   $('#rematchButton').hidden = playerId !== room.hostId && !(room.rules.localPlayers > 1);
 }

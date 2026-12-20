@@ -69,6 +69,14 @@ try {
   await host.screenshot({path:path.join(output,'online-host-guide.png')});
   await page.locator('.online-connect [data-cancel]').click();
   assert.equal(await page.locator('[data-tab="join"]').isVisible(), false);
+  await page.locator('#campaignStart').click();
+  assert.equal(await page.locator('#campaignTrack button:disabled').count(),5);
+  await page.locator('#campaignTrack .current').click();
+  await page.locator('#arsenalButton').waitFor();
+  assert.match(await page.locator('#lobbyIntro').textContent(), /MISSÃO 1/);
+  assert.equal((await state()).lobbyPlayers.length,2);
+  await page.goto(url);
+  await page.locator('#audioPromptSkip').click();
   await page.locator('#trainingStart').click();
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', { timeout: 30000 });
   await page.locator('#trainingClose').click();
