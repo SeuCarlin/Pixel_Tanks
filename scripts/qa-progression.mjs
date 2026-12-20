@@ -10,7 +10,7 @@ const username='ProgressPreview',password='QA-only-password-123';
 const {token}=store.register(username,password),account=store.accountForToken(token);
 account.progression={xp:0,balance:2400,owned:[]};store.save();
 const port=Number(process.env.QA_PORT)||3417,url=`http://127.0.0.1:${port}`;
-const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:String(port),TANKDOTS_DATA_DIR:data},stdio:'ignore',windowsHide:true});
+const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:String(port),TANKDOTS_PUBLIC_URL:'https://arena.example.com',TANKDOTS_DATA_DIR:data},stdio:'ignore',windowsHide:true});
 const browser=await chromium.launch({headless:true}),errors=[];
 try{
   for(let i=0;i<60;i++){try{if((await fetch(`${url}/health`)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
@@ -42,9 +42,19 @@ try{
   await page.locator('#createForm [name="nickname"]').fill('Conta QA');await page.locator('#createForm [name="botCount"]').selectOption('0');
   await page.locator('.home-advanced>summary').click();await page.locator('#createForm [name="roundLimit"]').selectOption('10');await page.locator('#createForm [name="mapType"]').selectOption('plains');
   await page.locator('#createForm input[name="enabledEvents"]').evaluateAll(inputs=>inputs.forEach(i=>i.checked=false));
+  await page.locator('[name=listed]').check();
   await page.locator('#createForm button[type="submit"]').click();await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).room);
   const code=await page.evaluate(()=>JSON.parse(window.render_game_to_text()).room);
-  await guest.locator('[data-tab="join"]').click();await guest.locator('#joinForm [name="nickname"]').fill('Visitante');await guest.locator('#joinForm [name="code"]').fill(code);await guest.locator('#joinForm button[type="submit"]').click();
+  await page.locator('#inviteFriends').click();
+  await page.waitForFunction(()=>document.querySelector('#inviteQr').naturalWidth>0);
+  assert.equal(await page.locator('#inviteLink').inputValue(), 'https://arena.example.com/?room='+code);
+  await page.screenshot({path:output+'/invite.png'});
+  await page.locator('#inviteClose').click();
+  await guest.locator('[data-tab="join"]').click();
+  await guest.locator('#findRooms').click();
+  await guest.locator('#openRooms button').first().click();
+  assert.equal(await guest.locator('#joinForm [name="code"]').inputValue(),code);
+  await guest.locator('#joinForm [name="nickname"]').fill('Visitante');await guest.locator('#joinForm [name="code"]').fill(code);await guest.locator('#joinForm button[type="submit"]').click();
   for(const [i,p] of pages.entries()){
     await p.locator('#arsenalButton').click();assert.equal(await p.locator('#classCatalog [data-class-type="meteorologist"]').isDisabled(),true);
     await p.locator(`#classCatalog [data-class-type="${i?'armored':'ninja'}"]`).click();await p.locator('#classNext').click();
@@ -52,6 +62,10 @@ try{
     await p.locator('#arsenalSave').click();await p.locator('#startButton').click();
   }
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing',null,{timeout:60000});
+  const seat=await guest.evaluate(()=>JSON.parse(window.render_game_to_text()).localPlayerId);
+  await guest.reload(); if (await guest.locator('#audioPromptSkip').isVisible()) await guest.locator('#audioPromptSkip').click();
+  await guest.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing');
+  assert.equal(await guest.evaluate(()=>JSON.parse(window.render_game_to_text()).localPlayerId),seat);
   for(let step=0;step<30;step++){
     const s=await page.evaluate(()=>JSON.parse(window.render_game_to_text()));if(s.phase==='finished')break;
     const actor=s.currentPlayerId===s.localPlayerId?page:guest;

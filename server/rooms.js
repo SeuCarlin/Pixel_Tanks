@@ -66,13 +66,15 @@ export class RoomManager {
     const rules = sanitizeRules(payload.debugMode ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 50, turnSeconds: 90, powerupCount: 0, gameSpeed: 1, mapType: 'flat', health: 300, gameMode: 'ffa', classesEnabled: true, mines: false, enabledEvents: [] } : payload.quickTraining ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 10, turnSeconds: 30, powerupCount: 16, gameSpeed: 1, mapType: 'flat', health: 200, gameMode: 'ffa', classesEnabled: true, mines: false } : payload.rules);
     rules.training = Boolean(payload.quickTraining);
     rules.debugMode = Boolean(payload.debugMode);
+    if (rules.variant === 'boss') rules.botCount = 1;
     rules.botCount = Math.min(rules.botCount, rules.maxPlayers - 1);
     const bots = Array.from({ length: rules.botCount }, (_, index) => this.makeBot(index, index + 1));
+    if (rules.variant === 'boss') Object.assign(bots[0], { nickname:'TITÃ',classType:'armored',personality:'strategist',arsenal:['heavy','cluster','zeus'] });
     if (rules.training) { player.classType = 'armored'; player.classSelected = true; player.arsenal = ['heavy', 'zeus', 'jump']; player.arsenalSelected = true; player.ready = true; }
     if (rules.debugMode) { player.classType = 'armored'; player.classSelected = true; player.arsenal = [...SELECTABLE_ARSENAL_ITEMS]; player.arsenalSelected = true; player.ready = true; bots[0].classType = 'armored'; bots[0].personality = 'defensive'; rules.debugBotPassive = true; }
     if (rules.training || rules.debugMode) { player.classOffer = Object.keys(CLASS_DEFS); player.arsenalOffer = dealArsenal(); }
     const mapSeed = rules.seed || crypto.randomInt(100000, 999999);
-    const room = { code, name: cleanName(payload.roomName, 'Batalha rápida'), hostId: player.id, rules, players: [player, ...bots], spectators: [], game: null, mapSeed, mapTypeResolved: resolveTerrainType(mapSeed, rules.mapType), scenarioRerolls: 0, createdAt: Date.now() };
+    const room = { code, listed: payload.listed === true && !rules.debugMode && !rules.training, name: cleanName(payload.roomName, 'Batalha rápida'), hostId: player.id, rules, players: [player, ...bots], spectators: [], game: null, mapSeed, mapTypeResolved: resolveTerrainType(mapSeed, rules.mapType), scenarioRerolls: 0, createdAt: Date.now() };
     syncTeamAppearance(room); syncBotClasses(room);
     if (rules.training) { room.game = createGame(room, true); room.game.rouletteEndsAt = Date.now() + 4200; }
     if (rules.debugMode) { room.game = createGame(room, true); room.game.rouletteWinnerIndex = 0; room.game.rouletteEndsAt = Date.now() + 850; }
@@ -84,7 +86,23 @@ export class RoomManager {
     const room = this.rooms.get(code);
     if (!room) throw new Error('Sala não encontrada.');
     const reconnect = payload.token && room.players.find((p) => p.token === payload.token);
-    if (reconnect) { if (reconnect.accountId && payload.accountId && reconnect.accountId !== payload.accountId) throw new Error('Entre na conta vinculada a esta vaga.'); reconnect.accountId ||= payload.accountId || null; reconnect.connected = true; reconnect.socket = socket; socket.roomCode = code; socket.playerId = reconnect.id; return { room, token: reconnect.token }; }
+    if (payload.token && !reconnect) throw new Error('A vaga expirou. Entre novamente.');
+    if (reconnect) {
+      if (reconnect.accountId && reconnect.accountId !== payload.accountId) throw new Error('Entre na conta vinculada a esta vaga.');
+      const previous = reconnect.socket;
+      reconnect.connected = true;
+      reconnect.socket = socket;
+      delete reconnect.disconnectedAt;
+      socket.roomCode = code;
+      socket.playerId = reconnect.id;
+      if (previous && previous !== socket) {
+        previous.roomCode = previous.playerId = null;
+        previous.close?.(4001, 'Sessão retomada');
+      }
+      const tank = room.game?.players.find(p => p.id === reconnect.id);
+      if (tank) tank.connected = true;
+      return { room, token: reconnect.token };
+    }
     if (payload.accountId && room.players.some((player) => player.accountId === payload.accountId)) throw new Error('Esta conta já está nesta sala.');
     if (room.game || room.players.length >= room.rules.maxPlayers) throw new Error(room.game ? 'A partida já começou.' : 'Sala lotada.');
     if (room.players.some((p) => p.nickname.toLowerCase() === String(payload.nickname).trim().toLowerCase())) throw new Error('Esse nickname já está em uso.');
@@ -95,7 +113,16 @@ export class RoomManager {
   watch(socket, payload = {}) {
     const code = String(payload.code || '').trim().toUpperCase(); const room = this.rooms.get(code); if (!room) throw new Error('Sala não encontrada.'); room.spectators ||= [];
     const reconnect = payload.token && room.spectators.find((entry) => entry.token === payload.token);
-    if (reconnect) { reconnect.socket = socket; reconnect.connected = true; socket.roomCode = code; socket.spectatorId = reconnect.id; socket.isSpectator = true; return { room, spectator: reconnect }; }
+    if (reconnect) {
+      const previous = reconnect.socket;
+      if (previous && previous !== socket) {
+        previous.roomCode = null;
+        previous.close?.(4001, 'Sessão retomada');
+      }
+      reconnect.socket = socket; reconnect.connected = true;
+      socket.roomCode = code; socket.spectatorId = reconnect.id; socket.isSpectator = true;
+      return { room, spectator: reconnect };
+    }
     const spectator = { id: `spectator-${crypto.randomUUID()}`, token: crypto.randomBytes(18).toString('hex'), nickname: cleanName(payload.nickname, `Espectador ${room.spectators.length + 1}`), connected: true, socket };
     room.spectators.push(spectator); socket.roomCode = code; socket.spectatorId = spectator.id; socket.isSpectator = true; return { room, spectator };
   }
@@ -105,7 +132,7 @@ export class RoomManager {
   }
   makeBot(index, colorIndex) {
     const names = ['Rook', 'Vektor', 'Nova', 'Diesel', 'Pixel', 'Echo', 'Atlas', 'Bolt', 'Mako'];
-    const personalities = ['aggressive', 'collector', 'defensive', 'demolisher', 'support'];
+    const personalities = ['aggressive', 'collector', 'defensive', 'demolisher', 'support', 'vengeful', 'strategist'];
     const classType = chooseBotClass();
     return { id: `bot-${crypto.randomUUID()}`, nickname: `BOT ${names[index]}`, color: PLAYER_COLORS[colorIndex], connected: true, isBot: true, personality: personalities[index % personalities.length], socket: null, arsenal: chooseBotArsenal(classType), classType, classSelected: true, arsenalSelected: true, ready: true };
   }
@@ -198,16 +225,41 @@ export class RoomManager {
     const mapTypeResolved = room.game?.terrain?.type || room.mapTypeResolved || room.rules.mapType;
     return { code: room.code, name: room.name, hostId: room.hostId, rules: { ...room.rules, mapType: mapTypeResolved, seed: room.mapSeed }, mapTypeResolved, mapSeed: room.mapSeed, scenarioRerolls: room.scenarioRerolls || 0, arenaWidth: room.game?.terrain?.arenaWidth || mapWidthForPlayers(room.players.length), players: room.players.map(({ socket, token, accountId, ...p }) => p), spectators: (room.spectators || []).map(({ socket, token, ...entry }) => entry), spectatorCount: (room.spectators || []).filter((entry) => entry.connected).length, phase: room.game?.phase || 'lobby' };
   }
-  disconnect(socket) {
+  openRooms() {
+    return [...this.rooms.values()].filter(r => r.listed && !r.game && r.players.length < r.rules.maxPlayers && r.players.some(p => !p.isBot && p.connected))
+      .slice(0, 50).map(r => ({ code: r.code, name: r.name, count: r.players.length, capacity: r.rules.maxPlayers, map: r.mapTypeResolved }));
+  }
+  expireSeats(room, now = Date.now()) {
+    let changed = false;
+    for (const player of [...room.players]) {
+      if (player.disconnectedAt == null || now - player.disconnectedAt < 60000) continue;
+      this.disconnect({ roomCode: room.code, playerId: player.id }, true);
+      changed = true;
+    }
+    return changed;
+  }
+  disconnect(socket, permanent = false) {
     const room = this.rooms.get(socket.roomCode); if (!room) return null;
-    if (socket.isSpectator) { const spectator = (room.spectators || []).find((entry) => entry.id === socket.spectatorId); if (spectator) { spectator.connected = false; spectator.socket = null; } return room; }
-    const player = room.players.find((p) => p.id === socket.playerId); if (player) { player.connected = false; player.socket = null; }
+    if (socket.isSpectator) { const spectator = (room.spectators || []).find((entry) => entry.id === socket.spectatorId); if (spectator?.socket === socket) { spectator.connected = false; spectator.socket = null; } return room; }
+    const player = room.players.find((p) => p.id === socket.playerId);
+    if (!player || (player.socket && player.socket !== socket)) return null;
+    player.connected = false; player.socket = null;
+    if (!permanent) {
+      player.disconnectedAt = Date.now();
+      if (!room.game) player.ready = false;
+      const tank = room.game?.players.find(p => p.id === player.id);
+      if (tank) tank.connected = false;
+      return room;
+    }
+    delete player.disconnectedAt;
+    player.token = null;
     if (room.game && player && !player.isBot) {
       player.isBot = true; player.nickname = `${player.nickname} [BOT]`;
       const gamePlayer = room.game.players.find((p) => p.id === player.id);
       if (gamePlayer) { gamePlayer.isBot = true; gamePlayer.connected = true; }
       const humans = room.players.filter((p) => !p.isBot && p.connected);
-      if (room.hostId === player.id && humans.length) room.hostId = humans[0].id;
+      if (room.hostId === player.id) room.hostId = (humans[0] || room.players.find(p => !p.isBot))?.id;
+      if (room.players.every(p => p.isBot)) this.rooms.delete(room.code);
     }
     if (!room.game) {
       room.players = room.players.filter((p) => p.id !== socket.playerId);
@@ -219,5 +271,11 @@ export class RoomManager {
     return room;
   }
 
-  leave(socket) { return this.disconnect(socket); }
+  leave(socket) {
+    const room = this.disconnect(socket, true);
+    if (room && socket.isSpectator) room.spectators = room.spectators.filter(s => s.id !== socket.spectatorId);
+    socket.isSpectator = false;
+    socket.spectatorId = null;
+    return room;
+  }
 }

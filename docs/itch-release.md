@@ -2,7 +2,7 @@
 
 Execute `npm run build:itch` na raiz do projeto. O comando gera uma pasta datada em `output/itch`, com `tank-dot-arena-itch.zip`, a cópia descompactada em `game` e instruções em `LEIA-ME.txt`. Não requer bundler adicional; no Windows usa um empacotador .NET com caminhos portáveis, nos demais sistemas usa zip.
 
-O ZIP contém `index.html` na raiz, recursos com caminhos relativos e um Worker que executa o motor original de partidas, física e bots. O servidor online não é alterado. Contas, convites e entrada em salas online são omitidos nesta edição. As configurações locais continuam usando o armazenamento do navegador. Partidas em andamento não são restauradas ao recarregar a página.
+O ZIP contém `index.html` na raiz, recursos com caminhos relativos e um Worker que executa o motor original de partidas, física e bots. O servidor online não é alterado. O botão Online abre o servidor do anfitrião, inclusive pelo convite da sala. As configurações locais continuam usando o armazenamento do navegador. Partidas em andamento não são restauradas ao recarregar a página.
 
 ## Multiplayer no mesmo dispositivo
 
@@ -37,4 +37,4 @@ Requisitos oficiais: [Uploading HTML5 games](https://itch.io/docs/creators/html5
 
 ## Servidor online e coleção
 
-O pacote inclui um acesso ao servidor online do PC, configurado durante o build por TANKDOTS_PUBLIC_URL. Login, cartas, conquistas e Battle Dots ficam no servidor. O modo local não concede recompensas persistentes. Consulte [Servidor no PC](./pc-server.md). O endereço do Quick Tunnel muda quando reiniciado; gere outro pacote ou informe o novo endereço na tela de conexão.
+O pacote inclui um acesso ao servidor online do PC, configurado durante o build por TANKDOTS_PUBLIC_URL. Login, cartas, conquistas e Battle Dots ficam no servidor. O modo local mantém a coleção do primeiro jogador neste navegador, sem sincronização com o servidor. Consulte [Servidor no PC](./pc-server.md). O endereço do Quick Tunnel muda quando reiniciado; informe o novo endereço na tela de conexão.

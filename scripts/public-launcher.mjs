@@ -14,8 +14,14 @@ try {
 } catch {}
 const binary = process.env.CLOUDFLARED_PATH || path.join(root, 'tools', 'cloudflared.exe');
 if (!existsSync(binary)) throw new Error('Execute scripts/install-tunnel.ps1 primeiro.');
-const port = await chooseHostPort(Number(process.env.PORT) || 3000);
-const server = spawn(process.execPath, ['server/index.js'], { cwd:root, env:{...process.env,PORT:String(port)}, stdio:'inherit', windowsHide:true });
+const named = Boolean(process.env.TUNNEL_TOKEN);
+const fixedUrl = named ? new URL(process.env.TANKDOTS_PUBLIC_URL) : null;
+if (named && (fixedUrl.protocol !== 'https:' || fixedUrl.username || fixedUrl.password || fixedUrl.pathname !== '/' || fixedUrl.search || fixedUrl.hash)) throw new Error('Informe a origem HTTPS em TANKDOTS_PUBLIC_URL.');
+const port = await chooseHostPort(Number(process.env.PORT) || 3000, named);
+const serverEnv = {...process.env, PORT:String(port)};
+delete serverEnv.TUNNEL_TOKEN;
+await writeFile(path.join(root,'host-config.json'),JSON.stringify({ publicUrl:null, port }));
+const server = spawn(process.execPath, ['server/index.js'], { cwd:root, env:serverEnv, stdio:'inherit', windowsHide:true });
 let tunnel, stopping = false;
 const stop = () => { if (stopping) return; stopping=true; tunnel?.kill(); server.kill(); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
@@ -24,11 +30,11 @@ server.on('error', error => { console.error(error.message); stop(); });
 let ready = false;
 for(let i=0;i<50;i++){try{const r=await fetch(`http://127.0.0.1:${port}/health`);if(r.ok){ready=true;break;}}catch{} await new Promise(r=>setTimeout(r,150));}
 if (!ready) { stop(); throw new Error('Servidor local nao iniciou.'); }
-tunnel = spawn(binary, ['tunnel','--no-autoupdate','--protocol','http2','--url',`http://127.0.0.1:${port}`], {cwd:root,stdio:['ignore','pipe','pipe'],windowsHide:true});
+tunnel = spawn(binary, named ? ['tunnel','--no-autoupdate','run'] : ['tunnel','--no-autoupdate','--protocol','http2','--url',`http://127.0.0.1:${port}`], {cwd:root,stdio:['ignore','pipe','pipe'],windowsHide:true});
 let published = false, pending = '';
 const log = async chunk => {
   const value=chunk.toString(); process.stdout.write(value); pending=(pending+value).slice(-12000);
-  const url=pending.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
+  const url=named ? (/Registered tunnel connection/.test(pending) ? fixedUrl.origin : null) : pending.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
   if (!url || published) return; published=true;
   await mkdir(path.join(root,'output'),{recursive:true});
   await writeFile(path.join(root,'host-config.json'),JSON.stringify({publicUrl:url,port},null,2));

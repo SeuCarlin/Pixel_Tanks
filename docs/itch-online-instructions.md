@@ -4,16 +4,18 @@
 
 Você pode jogar no navegador, sem conta, no modo local. Para jogar pela internet, todos precisam acessar o mesmo servidor.
 
-1. Peça ao anfitrião o endereço HTTPS do servidor e o código da sala.
+1. Abra o link de convite ou escaneie o QR da sala. Você também pode usar o endereço HTTPS do anfitrião.
 2. No jogo do itch.io, clique em **ONLINE • LOGIN E CARTAS**, cole o endereço e clique em **CONECTAR AO SERVIDOR**. Você também pode abrir o endereço diretamente no navegador.
 3. No servidor, use **Criar conta / Entrar** para salvar conquistas, cartas e Battle Dots. É possível participar como visitante, sem progresso persistente.
-4. Clique em **ENTRAR** e informe o código da sala. Escolha sua classe e arsenal e marque **Pronto**.
+4. Clique em **ENTRAR** e confirme o código do convite ou busque salas abertas nesse servidor. Escolha sua classe e arsenal e marque **Pronto**.
+
+Se a conexão cair, volte na mesma aba em até 60 segundos. A partida não pausa. A coleção local do navegador é independente da conta online.
 
 ## Hospede no seu próprio computador — Windows 64 bits
 
 Baixe **TankDots — Servidor Windows**, extraia o ZIP inteiro e abra **INICIAR_ONLINE.bat**. O pacote já inclui Node.js; o iniciador baixa o túnel oficial na primeira execução. Não precisa abrir portas no roteador.
 
-Quando o endereço HTTPS aparecer na janela, abra-o, crie uma sala e compartilhe **endereço + código da sala** com seus amigos. Mantenha o PC ligado, a internet conectada e a janela aberta durante as partidas. Ctrl+C encerra o servidor.
+Quando o endereço HTTPS aparecer na janela, abra-o, crie uma sala e compartilhe **o convite da sala ou QR** com seus amigos. Mantenha o PC ligado, a internet conectada e a janela aberta durante as partidas. Ctrl+C encerra o servidor.
 
 O endereço é temporário e muda quando o túnel é reiniciado. As contas, conquistas, cartas e Battle Dots ficam no computador do anfitrião: servidores diferentes têm contas e coleções independentes. Preserve a pasta **data** ao atualizar e faça backup com o servidor parado. O túnel gratuito não tem garantia de disponibilidade.
 

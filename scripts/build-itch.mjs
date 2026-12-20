@@ -11,7 +11,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const out = path.join(root, 'output', 'itch', stamp);
 const game = path.join(out, 'game');
 await mkdir(game, { recursive: true });
-await cp(path.join(root, 'client'), game, { recursive: true, filter: (src) => !src.includes(`${path.sep}offline`) });
+await cp(path.join(root, 'client'), game, { recursive: true, filter: (src) => !src.includes(`${path.sep}offline`) && path.basename(src) !== 'thumb_cache' });
 await cp(path.join(root, 'shared'), path.join(game, 'shared'), { recursive: true });
 await mkdir(path.join(game, 'engine'));
 // Only copy the simulation dependency graph; accounts and server configuration stay out.
@@ -27,11 +27,12 @@ async function copyEngine(name) {
 await copyEngine('rooms.js');
 await copyEngine('match-telemetry.js');
 await cp(path.join(root, 'client/offline/browser-crypto.js'), path.join(game, 'engine/browser-crypto.js'));
+await cp(path.join(root, 'client/offline/profile.js'), path.join(game, 'profile.js'));
 await cp(path.join(root, 'client/offline/network.js'), path.join(game, 'network.js'));
 await cp(path.join(root, 'client/offline/local-session.js'), path.join(game, 'local-session.js'));
 await cp(path.join(root, 'client/offline/online-link.js'), path.join(game, 'online-link.js'));
 let onlineUrl = process.env.TANKDOTS_PUBLIC_URL || '';
-try { onlineUrl ||= JSON.parse(await readFile(path.join(root,'host-config.json'),'utf8')).publicUrl || ''; } catch {}
+if (onlineUrl && new URL(onlineUrl).hostname.endsWith('.trycloudflare.com')) onlineUrl = '';
 await writeFile(path.join(game,'online-server.json'),JSON.stringify({url:onlineUrl}));
 
 // Reuse the production command handler and tick loop so every weapon and bot keeps
@@ -53,14 +54,22 @@ import { MatchTelemetry } from './engine/match-telemetry.js';
 import { LocalSession } from './local-session.js';
 import { progressionState } from './shared/progression.js';
 ${gameImports}
-const rooms = new RoomManager({ collectionFor: () => progressionState() });
+let localProfile = {};
+const rooms = new RoomManager({ collectionFor: () => progressionState(localProfile) });
 const accounts = { recordMatch() {} };
 const accountIdFor = () => null;
 const WebSocket = { OPEN: 1 };
 const local = new LocalSession(rooms, message => postMessage(message), PROTOCOL_VERSION);
 const wss = { on(type, handler) { if (type === 'connection') local.connect(handler); } };
 const send = (socket, type, payload = {}) => socket.send(JSON.stringify({ type, payload: type === SERVER.WELCOME ? { ...payload, protocolVersion: PROTOCOL_VERSION } : payload }));
-onmessage = ({ data }) => local.dispatch(data);
+onmessage = ({ data }) => {
+  if (data.type === 'LOCAL_PROFILE') {
+    localProfile = data.profile;
+    for (const room of rooms.rooms.values()) if (!room.game) sync(room);
+    return;
+  }
+  local.dispatch(data);
+};
 postMessage({ type: 'LOCAL_READY' });
 `;
 await writeFile(path.join(game, 'local-engine.js'), bootstrap + runtime);
@@ -78,16 +87,16 @@ for (const file of await files(game)) {
   if (!/\.(js|html|css|webmanifest)$/.test(file)) continue;
   let text = await readFile(file, 'utf8');
   text = text.replace(/(["'`(=])\/(assets|shared)\//g, '$1./$2/');
-  if (path.dirname(file) === game) text = text.replaceAll('../shared/', './shared/');
+  if (path.dirname(file) === game) text = text.replaceAll('../../shared/', './shared/').replaceAll('../shared/', './shared/');
   if (file.endsWith('index.html')) {
     text = text.replace(/(href|src)="\/(?!\/)/g, '$1="./');
     text = text.replace('ONLINE + LAN', 'SOLO + MULTIPLAYER LOCAL').replace('SOLO, COOP E PVP', 'JOGUE NO MESMO DISPOSITIVO').replace('SERVIDOR ATIVO', 'MODO LOCAL');
     text = text.replace('Use CONVIDAR AMIGOS para enviar o link da sala, ou copie o código acima. Os bots ficam prontos automaticamente.', 'Cada pessoa escolhe sua classe e arsenal e marca Pronto. O controle passa automaticamente para o próximo jogador. Os bots ficam prontos automaticamente.');
     text = text.replace('<label>JOGADORES<select name="maxPlayers">', '<label>HUMANOS NESTE DISPOSITIVO<select name="localPlayers"><option value="1">1 jogador</option>' + Array.from({length:9},(_,i)=>`<option value="${i+2}">${i+2} jogadores</option>`).join('') + '</select></label><label>LIMITE DE TANQUES<select name="maxPlayers">');
-    text = text.replace('</head>', `<style>.tab[data-tab="join"],.room-share-actions,#chatToggle,#accountSaveNote{display:none!important}</style></head>`);
+    text = text.replace('</head>', `<style>.room-listing,.tab[data-tab="join"],.room-share-actions,#chatToggle,#accountSaveNote{display:none!important}</style></head>`);
   }
   if (file.endsWith(`${path.sep}app.js`)) text = "import './online-link.js';\n" + text.replace("online ? 'servidor online' : 'reconectando'", "online ? 'modo local pronto' : 'iniciando modo local'");
-  if (file.endsWith(`${path.sep}account-ui.js`)) text = text.replace('let token =', "return { token: () => null, profile: () => null, refresh: () => {}, show: () => document.querySelector('#accountButton').click() };\n  let token =");
+  if (file.endsWith(`${path.sep}account-ui.js`)) text = "import { localAccountUI } from './profile.js';\n" + text.replace('let token =', "return localAccountUI;\n  let token =");
   if (file.endsWith('manifest.webmanifest')) text = text.replaceAll('"/"', '"./"');
   await writeFile(file, text);
 }

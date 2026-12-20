@@ -1,4 +1,5 @@
 import os from 'node:os';
+import qrcode from 'qrcode-generator';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,15 @@ app.post('/api/account/unlock', (req, res) => {
 app.use((req, res, next) => { if (/\.(?:html|js|css)$/.test(req.path) || req.path === '/') res.set('Cache-Control', 'no-cache, max-age=0, must-revalidate'); next(); });
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared')));
 app.use(express.static(path.join(__dirname, '..', 'client')));
+app.get('/api/rooms', (_req, res) => res.set('Cache-Control', 'no-store').json(rooms.openRooms()));
+app.get('/invite-qr', (req, res) => {
+  const link = req.query.link;
+  if (typeof link !== 'string' || !/^https?:\/\/[a-z0-9.:[\]\-]+\/\?room=[A-F0-9]{6}$/i.test(link) || link.length > 340) return res.sendStatus(400);
+  const qr = qrcode(0, 'M');
+  qr.addData(link);
+  qr.make();
+  res.type('svg').send(qr.createSvgTag(5, 20));
+});
 app.get('/health', (_req, res) => res.json({ ok: true, protocolVersion: PROTOCOL_VERSION }));
 const port = Number(process.env.PORT) || 3000;
 let configuredPublicUrl = null;
@@ -57,7 +67,7 @@ try { configuredPublicUrl = publicOrigin(process.env.TANKDOTS_PUBLIC_URL || JSON
 app.get('/host-info', (req, res) => {
   try { configuredPublicUrl = publicOrigin(process.env.TANKDOTS_PUBLIC_URL || JSON.parse(readFileSync(path.join(__dirname, '..', 'host-config.json'), 'utf8')).publicUrl); } catch {}
   res.set('Cache-Control', 'no-store');
-  res.json({ lanUrls: isLocalRequest(req.socket.remoteAddress) ? lanUrls(os.networkInterfaces(), port) : [], publicUrl: configuredPublicUrl });
+  res.json({ lanUrls: isLocalRequest(req.socket.remoteAddress) && !req.get('x-forwarded-for') && !req.get('cf-connecting-ip') ? lanUrls(os.networkInterfaces(), port) : [], publicUrl: configuredPublicUrl });
 });
 const server = app.listen(port, '0.0.0.0', () => {
   console.log('\n=================================\n TANKDOTS WARS SERVER\n=================================');
@@ -105,6 +115,7 @@ wss.on('connection', (ws) => {
     try {
       const { type, payload = {} } = JSON.parse(raw.toString());
       let room;
+      if (ws.roomCode && [CLIENT.CREATE_ROOM, CLIENT.JOIN_ROOM, CLIENT.WATCH_ROOM].includes(type)) throw new Error('Saia da sala atual primeiro.');
       if (type === CLIENT.CREATE_ROOM || type === CLIENT.JOIN_ROOM) {
         const accountId = accountIdFor(payload.accountToken);
         if (payload.accountToken && !accountId) throw new Error('Sua sessão expirou. Entre novamente na conta.');
@@ -162,6 +173,10 @@ wss.on('connection', (ws) => {
 
 setInterval(() => {
   for (const room of rooms.rooms.values()) {
+    if (rooms.expireSeats(room)) {
+      if (!rooms.rooms.has(room.code)) continue;
+      sync(room);
+    }
     const result = tickRoom(room);
     room.telemetry?.observe(room);
     if (result?.shot) broadcastShot(room, result.shot);

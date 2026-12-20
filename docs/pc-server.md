@@ -22,13 +22,20 @@ Uma carta pode ser liberada concluindo o desafio **ou** alcançando o nível **o
 
 Partida concluída concede 40 Battle Dots e 50 XP de participação, com bônus limitados por dano, destruição, abates e vitória (+60 Dots e +100 XP por vitória). O XP necessário para chegar ao nível N é `150 × (N−1)²`. Cada partida é creditada uma única vez por conta, inclusive depois de sair do histórico visível. Compras descontam o saldo uma única vez; cartas já liberadas não podem ser compradas novamente.
 
-Treino, laboratório e o motor offline não concedem XP, moeda ou desbloqueios persistentes. O modo local offline permite as cartas iniciais; as demais são usadas jogando conectado à conta no servidor. Os bots não precisam desbloquear cartas.
+Treino, laboratório, Caos e ALLFREE não concedem progresso. No itch.io, o primeiro participante local recebe as recompensas em uma coleção compartilhada neste navegador, independente da conta online. Limpar os dados do navegador apaga a coleção local. Os bots não precisam desbloquear cartas.
 
 ## itch.io
 
 O novo ZIP mantém o modo local e adiciona **ONLINE • LOGIN E CARTAS**. Esse botão abre o endereço do servidor no próprio navegador; login e partidas online rodam na mesma origem HTTPS. Isso evita depender de cookies de terceiros ou expor credenciais entre o iframe e outra origem.
 
-O build lê `host-config.json` ou `TANKDOTS_PUBLIC_URL` para preencher o endereço. Quando o túnel mudar, os jogadores podem editar o endereço no botão Online, ou você pode gerar um novo ZIP com `npm run build:itch`. O progresso permanece no PC, não no endereço temporário.
+O pacote não incorpora links temporários. Cole o convite completo em Online ou abra o link diretamente. O anfitrião pode mostrar o QR da sala ou optar por listar a sala aberta no próprio servidor. Após uma queda, volte na mesma aba em até 60 segundos; o relógio continua. Sair pelo botão libera a vaga de imediato ou transfere o tanque a um bot.
+
+## Endereço fixo opcional
+
+1. Com seu domínio no Cloudflare, crie um túnel gerenciado remotamente e configure o hostname público para http://127.0.0.1:3000.
+2. Defina no ambiente do iniciador TANKDOTS_PUBLIC_URL com a origem HTTPS sem caminho e TUNNEL_TOKEN com o token privado do conector. Não compartilhe o token nem o grave nos arquivos do jogo. Se alterar a porta, ajuste PORT e o destino do túnel juntos.
+3. Encerre o túnel temporário e execute INICIAR_ONLINE.bat nesse ambiente. Teste a rota /health pelo endereço público. O PC precisa continuar ligado.
+4. Para pré-preencher o endereço no itch.io, gere o ZIP com apenas TANKDOTS_PUBLIC_URL definido. Sem endereço fixo, use convites. A busca de salas não cruza servidores.
 
 ## Validação
 

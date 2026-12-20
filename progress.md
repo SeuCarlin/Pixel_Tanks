@@ -1118,3 +1118,8 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 - Sequência ALLFREE (sem diferenciar maiúsculas; espaços opcionais) funciona apenas no lobby, antes de confirmar classe ou arsenal. Ignora campos de texto, atalhos e repetição de teclas.
 - Servidor valida fase e seleção; todas as classes e armas ficam disponíveis somente para aquele jogador na partida. Coleção e moeda da conta não são modificadas. Revanche remove a liberação temporária.
 - Confirmação visual/sonora e atualização do catálogo aberto. Testes de regras passaram; QA por teclado confirmou classe Ninja e arsenal Plasma/Criogênico/Torpedo tanto no servidor quanto no Worker offline. Captura inspecionada e cliente da skill executado.
+
+## 2026-12-20 — Servidor e arena
+- Salas listadas por opção, convites QR, retomada de vaga por 60s e suporte opcional a domínio fixo. A edição itch aceita links completos e mantém progresso próprio.
+- Titã, Caos, especializações, interações elementais, IA e replay tático do último disparo visível.
+- Validação: 455 testes, qa-progression em dois navegadores, qa-public-host no túnel temporário, qa-host-package Windows e qa-itch no iframe offline. Modos e canvas verificados no Chromium. Túnel nomeado não testado sem domínio/token. Publicação itch separada.

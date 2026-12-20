@@ -1,7 +1,7 @@
 import { maxShotPower, distantAimWeight } from '../shared/aim-range.js';
 import { updatePlasma, interceptPlasma, clipTankAtPlasma, plasmaLinks, segmentDistance } from './plasma.js';
 import crypto from 'node:crypto';
-import { ARSENAL_COOLDOWN_TURNS, ARSENAL_DEFS, ARSENAL_ITEMS, ATTACKER_ELIMINATION_BONUS, CLASS_BALANCE, CLASS_DEFS, CLASS_EVOLUTIONS, CLASS_POWERUP_SYNERGY, CLASS_POWERUP_WEIGHT, CLASS_STATS, classEvolutionRounds, CLUSTER_CAPSULE_SPEED, COLLECTIBLE_ITEMS, DEFAULT_ARSENAL, DEFAULT_RULES, DESTRUCTION_POINTS, ELEMENTAL_BOMBS, EVENT_DEFS, GAME_TIMING, HILL_RULES, MAP_STRUCTURE_BALANCE, MEGA_BOMB, megaCannonCost, MIXER_COOLDOWN_ROUNDS, MIXER_WEAPONS, NATIVE_MINE_DAMAGE, POWERUPS, REACTIVE_ARSENAL_ITEMS, SELECTABLE_ARSENAL_ITEMS, SHOT_PATH_RATE, SUPERHEAT, TEAM_COLORS, TREE_BALANCE, VECTOR_FLIGHT_RATE, WEAPON_BALANCE, WORLD, clamp, survivalLavaLevel } from '../shared/constants.js';
+import { ARSENAL_COOLDOWN_TURNS, ARSENAL_DEFS, ARSENAL_ITEMS, ATTACKER_ELIMINATION_BONUS, CLASS_BALANCE, CLASS_DEFS, SPECIALTIES, CLASS_EVOLUTIONS, CLASS_POWERUP_SYNERGY, CLASS_POWERUP_WEIGHT, CLASS_STATS, classEvolutionRounds, CLUSTER_CAPSULE_SPEED, COLLECTIBLE_ITEMS, DEFAULT_ARSENAL, DEFAULT_RULES, DESTRUCTION_POINTS, ELEMENTAL_BOMBS, EVENT_DEFS, GAME_TIMING, HILL_RULES, MAP_STRUCTURE_BALANCE, MEGA_BOMB, megaCannonCost, MIXER_COOLDOWN_ROUNDS, MIXER_WEAPONS, NATIVE_MINE_DAMAGE, POWERUPS, REACTIVE_ARSENAL_ITEMS, SELECTABLE_ARSENAL_ITEMS, SHOT_PATH_RATE, SUPERHEAT, TEAM_COLORS, TREE_BALANCE, VECTOR_FLIGHT_RATE, WEAPON_BALANCE, WORLD, clamp, survivalLavaLevel } from '../shared/constants.js';
 import { advanceFlowLake, airPocketCurrents, carveFloodBasin, disturbWaterAt, ensureAirPockets, equalizeConnectedLakes, estimateLakeVolume, lakeHasBreach, LAKE_DRAIN_MS, WATER_CELL, swimmableWaterSurface, waterDepthAt, waterSurfaceAt } from '../shared/flood.js';
 import { seededRandom } from './random.js';
 import { carveTerrain, findSpawns, generateTerrain, movingPlatformX, terrainY } from './terrain.js';
@@ -107,6 +107,17 @@ export function createGame(room, skipPreparation = false) {
     arsenalEndsAt: now + (room.rules.classesEnabled ? GAME_TIMING.classMs : 0) + GAME_TIMING.arsenalMs, rouletteStartedAt: null, rouletteSpinEndsAt: null, rouletteEndsAt: null, rouletteSequence: [], rouletteWinnerIndex: null, turnEndsAt: null,
     actions: { movesLeft: 2, attackAvailable: true }, winner: null, winningTeam: null, paused: false, pausedAt: null, botSpeed: 1, events: [], objects, graves: [], fireZones: [], waterZones: terrain.initialWaterZones.map((zone) => ({ ...zone, fluid: true, fluidVolume: estimateLakeVolume(terrain, zone) })), waterOrbs: [], lastWaterOrbLandings: [], platformWaterFlows: [], iceZones: [], pendingIceBursts: [], windVortices: [], gravityWells: [], waterCannonStreams: [], lastWaterCannonHits: [], mineDetonations: [], weatherClouds: players.filter((player) => player.classType === 'meteorologist').map((player) => ({ id: `weather-cloud-${player.id}`, ownerId: player.id, x: player.x, y: Math.max(85, player.y - 185), radius: CLASS_BALANCE.meteorologistCloudRadius, activatedTurn: 1, turn: 0, lastStrike: null })), lastWeatherCloudDispersals: [], weather: null, weatherSequence: null, arenaEventSerial: 0, lastArenaEventRound: 0, delayedStrikes: [], soapBubbles: [], soapPops: [], bomberDetonations: [], bomberGrenades: [], bomberGrenadeImpacts: [], bomberVictoryAt: null, harpoonAnchor: null, harpoonPull: null, interactionSerial: 0, pickupSerial: 0, pickupAttractions: [], classPulseSerial: 0, lastClassPulses: [], rodPulseSerial: 0, lastRodPulse: null, lastSentryPulse: null, specialistPulseSerial: 0, saboteurPulseSerial: 0, lastNinjaStrike: null, lastSuperheatPulse: null, lastSuperheatPulses: [], shotEndsAt: null, pendingShot: null, botActAt: null, arenaEventReadyAt: null, lastBattleAnimationUntil: 0,
   };
+  game.variant = room.rules.variant || null;
+  game.freePlay = room.players.some(p => p.preparationUnlocked);
+  if (game.variant === 'boss') {
+    const boss = players.find(p => p.isBot);
+    if (boss) {
+      boss.boss = true;
+      boss.health = boss.maxHealth = 240 + 140 * players.filter(p => !p.isBot).length;
+      boss.arsenal = ['heavy','cluster','zeus'];
+      boss.ammo = { heavy: 1, cluster: 1, zeus: 1 };
+    }
+  }
   game.pendingWaterCannonBoost = null;
   game.debugMode = Boolean(room.rules.debugMode);
   if (game.debugMode) game.roundLimit = 1000;
@@ -230,9 +241,9 @@ export function rerollBackpackerArsenal(room, playerId) {
 export function chooseClassEvolution(room, playerId, type) {
   const game = room.game; const player = game?.players.find((entry) => entry.id === playerId);
   if (game?.phase !== 'playing' || !player?.alive || !player.classType || !player.pendingClassEvolutions) throw new Error('Nenhuma evolução de classe disponível.');
-  const evolution = CLASS_EVOLUTIONS[type]; if (!evolution) throw new Error('Evolução de classe inválida.');
+  const evolution = type === 'specialty' && !player.classEvolutions.includes(type) ? SPECIALTIES[player.classType] : Object.hasOwn(CLASS_EVOLUTIONS,type) && CLASS_EVOLUTIONS[type]; if (!evolution) throw new Error('Evolução de classe inválida.');
   player.classEvolutions.push(type); player.pendingClassEvolutions -= 1;
-  player.maxHealth += evolution.health; player.health += evolution.health;
+  player.maxHealth += evolution.health || 0; player.health += evolution.health || 0;
   game.evolutionSerial = (game.evolutionSerial || 0) + 1;
   player.lastClassEvolution = { serial: game.evolutionSerial, type, round: game.roundNumber };
   return player.lastClassEvolution;
@@ -285,6 +296,36 @@ function applyOpeningNinjaCloak(game, departing) {
   }
 }
 function applyTurnClassPassives(game, active) {
+  if (game.variant === 'chaos') {
+    const pool = ['heavy','cluster','grenade','zeus','fireworks','kineticCannon','waterTorpedo','flyingHunter','meteorSalvo','gravity'];
+    const roll = seededRandom(game.seed + ':chaos:' + game.turnNumber);
+    if (active.chaosWeapon && !active.originalArsenal.includes(active.chaosWeapon)) {
+      active.arsenal = active.arsenal.filter(type => type !== active.chaosWeapon);
+      delete active.ammo[active.chaosWeapon];
+    }
+    active.originalArsenal ||= [...active.arsenal];
+    active.chaosWeapon = pool[Math.floor(roll() * pool.length)];
+    if (!active.arsenal.includes(active.chaosWeapon)) active.arsenal.push(active.chaosWeapon);
+    active.ammo[active.chaosWeapon] = Math.max(1,active.ammo[active.chaosWeapon] || 0);
+    delete active.arsenalLastUsed[active.chaosWeapon];
+  }
+  if (active.boss && active.turnsPlayed % 3 === 0) {
+    active.shield = true; active.shieldCharges = 1;
+    active.ammo.zeus = 1; delete active.arsenalLastUsed.zeus;
+  }
+  if (active.classEvolutions?.includes('specialty') && activeClass(active)) {
+    if (active.classType === 'armored' && active.turnsPlayed % 2 === 0) {
+      active.shield = true; active.shieldCharges = Math.max(1, active.shieldCharges || 0);
+    } else if (active.classType === 'ninja') active.fuel = Math.min(driveStats(active).maxFuel, active.fuel + 35);
+    else if (active.classType === 'healer') {
+      for (const ally of [active,...teammates(game,active)]) if (ally.alive && Math.abs(ally.x-active.x)<450) {
+        const amount = Math.min(12, ally.maxHealth - ally.health);
+        ally.health += amount; active.stats.healingDone = (active.stats.healingDone || 0) + amount;
+      }
+    } else if (active.classType === 'incendiary') {
+      game.fireZones.push({id:'trail-'+game.turnNumber,ownerId:active.id,x:active.x,y:active.y+12,radius:85,turnsLeft:2,bornRound:game.roundNumber,source:'elementalFire'});
+    }
+  }
   if (activeClass(active) === 'ninja') game.actions.movesLeft = Math.max(game.actions.movesLeft, 3);
 }
 function repairNearbyDeployables(game, player, radius, points, limit = 1) {
@@ -1827,7 +1868,8 @@ export function activateScenarioObjects(game, x, y, radius, visited = new Set(),
       interactions.push({ type: 'switch', id: object.id, x: object.x, y: object.y });
     }
     if (object.type === 'building' && object.active) {
-      object.durability -= 1; interactions.push({ type: 'buildingHit', id: object.id, x, y, durability: object.durability });
+      const foundation = y >= object.groundY - object.height * .2 && Math.abs(x-object.x) <= object.width * .55;
+      object.durability = Math.max(0,object.durability - (foundation && radius >= 45 ? 2 : 1)); interactions.push({ type: 'buildingHit', id: object.id, x, y, durability: object.durability });
       if (object.durability <= 0) { object.active = false; const fragments = collapseBuilding(game, object, sourcePlayerId); applyStructureCrush(game, object.x, object.groundY, object.width * .68, 38, sourcePlayerId); awardDestruction(game, sourcePlayerId, 'building'); interactions.push({ type: 'buildingCollapse', id: object.id, x: object.x, y: object.groundY, width: object.width, height: object.height, fragments }); }
     }
     if (object.type === 'shack' && object.active) {
@@ -2607,6 +2649,20 @@ export function updateGravityWells(game, now = Date.now()) {
   return changed || count !== game.gravityWells.length;
 }
 
+export function conductLakeShock(game, impact, source, at = Date.now()) {
+  const lakes = (game.waterZones || []).filter(lake => !lake.drainingAt && !(lake.frozenUntilRound >= game.roundNumber) &&
+    waterDepthAt(game.terrain, [lake], impact.x, impact.y + 16) > 0);
+  if (!lakes.length) return;
+  for (const lake of lakes) lake.shockAt = at;
+  for (const tank of game.players) {
+    if (!tank.alive || protectedAlly(game,tank,source) || waterDepthAt(game.terrain,lakes,tank.x,tank.y+12) < 5) continue;
+    let amount = 20;
+    if (tank.shieldCharges > 0) { amount = 7; tank.shield = --tank.shieldCharges > 0; }
+    tank.health = Math.max(0,tank.health-amount); tank.alive = tank.health>0;
+    tank.lastDamageTurn = game.turnNumber; tank.lastDamageRound = game.roundNumber; tank.lastDamageSourceId = source.id;
+  }
+}
+
 export function drainConnectedWater(game, x, y, radius = WEAPON_BALANCE.gravity.radius, now = Date.now()) {
   const lakes = game.waterZones || []; const connected = new Set();
   for (const lake of lakes) if (!lake.drainingAt && Math.abs(lake.x - x) <= lake.radius + radius && Math.abs(lake.surfaceY - y) <= radius + 100) connected.add(lake);
@@ -3025,6 +3081,9 @@ export function fire(room, playerId, input) {
         if (mixerPartner === 'kineticCannon') for (const target of game.players) if (target.alive && target.id !== player.id && !areAllies(game, player, target) && Math.hypot(target.x - x, target.y - y) <= 105) { interruptTankControl(game, target); target.supportPlatformId = null; target.airborne = { vx: player.facing * 210, vy: -135, falling: false, startY: target.y, minY: target.y, updatedAt: Date.now(), fromKineticCannon: true }; }
         if (mixerPartner === 'meteorSalvo') for (const direction of [-1, 1]) { const bx = clamp(x + direction * 74, 5, playableWidth(game.terrain) - 5); const by = terrainY(game.terrain, bx); const burst = applyExplosion(game, bx, by, 38, 12, { sourcePlayerId: player.id, attackType: mixerPartner }); awardExplosionDestruction(game, player.id, burst); interactions.push({ type: 'meteorImpact', x: bx, y: by, fromY: Math.max(20, by - 230), direction, radius: 38 }); }
         interactions.push({ type: 'mixerFusion', x, y, radius: mixRadius, partner: mixerPartner });
+      }
+      if (['zeus','teslaOrb'].includes(weapon) || ['zeus','teslaOrb'].includes(mixerPartner)) {
+        conductLakeShock(game, result.impact, player, Date.now() + result.path.length / SHOT_PATH_RATE * 1000 / room.rules.gameSpeed);
       }
       // Report the full health loss from chained weapon effects (fireworks,
       // Zeus, etc.) so the client shows one trustworthy damage number.
@@ -3704,7 +3763,15 @@ export function updateWaterPhysics(game, now = Date.now()) {
   }
   const fires = game.fireZones || [];
   game.fireZones = fires.filter((zone) => zone.source === 'superheat' || waterDepthAt(game.terrain, game.waterZones, zone.x, zone.y + 12, now) < 10);
-  changed ||= game.fireZones.length !== fires.length;
+  if (game.fireZones.length !== fires.length) {
+    game.steamClouds = (game.steamClouds || []).filter(cloud => cloud.endsAt > now);
+    for (const fire of fires) if (!game.fireZones.includes(fire) && fire.source !== 'corrosionShell') {
+      const surface = swimmableWaterSurface(game.terrain,game.waterZones,fire.x,now);
+      game.steamClouds.push({ x:fire.x,y:surface ?? fire.y,startsAt:now,endsAt:now+5500 });
+    }
+    game.steamClouds = game.steamClouds.slice(-12);
+    changed = true;
+  }
   return changed;
 }
 
@@ -3765,6 +3832,9 @@ export function updateWindVortices(game, now = Date.now()) {
     changed ||= Math.abs(vortex.y - previousY) > .05;
     if (vortex.y >= WORLD.height - 5) { releaseVortexLake(game,vortex,now);changed = true; continue; }
     vortex.hitRounds ||= {};
+    if (!vortex.plasma && (game.plasmaCores || []).some(core => core.active && core.activateAt <= now && core.expiresRound >= game.roundNumber && Math.abs(core.x-vortex.x) <= vortex.width/2 && core.y >= vortex.y-vortex.height && core.y <= vortex.y+15)) {
+      vortex.plasma = true; changed = true;
+    }
     if(vortex.carriedLake && Math.abs(vortex.x-vortex.carriedLake.startX)>350)releaseVortexLake(game,vortex,now);
     if(!vortex.carriedLake && !vortex.fire){const lake=game.waterZones.find(lake=>!lake.drainingAt && lake.radius>10 && lake.lastCarrierId!==vortex.id && Math.abs(lake.x-vortex.x)<lake.radius+vortex.width/2 && lake.surfaceY>=vortex.y-vortex.height && lake.surfaceY<=vortex.y+50);if(lake){vortex.carriedLake={id:lake.id,radius:lake.radius,volume:lake.flowDepths?lake.flowDepths.reduce((a,b)=>a+b,0):lake.fluidVolume ?? estimateLakeVolume(game.terrain,lake),startX:vortex.x};vortex.water=true;if(lake.frozenUntilRound>=game.roundNumber)vortex.ice=true;game.waterZones=game.waterZones.filter(entry=>entry!==lake);changed=true;}}
     if((game.iceZones || []).some(zone=>zone.expiresRound>=game.roundNumber && Math.abs(zone.x-vortex.x)<zone.radius+vortex.width/2 && Math.abs(zone.y-vortex.y)<vortex.height))vortex.ice=true;
@@ -3777,8 +3847,8 @@ export function updateWindVortices(game, now = Date.now()) {
       tank.airborne.vx += clamp(game.wind || 0, -30, 30) * dt * 2;
       tank.airborne.vy = Math.min(tank.airborne.vy, -190);
       if(vortex.ice)tank.frozenTurns=Math.max(tank.frozenTurns || 0,2);
-      if (vortex.fire && vortex.hitRounds[tank.id] !== game.roundNumber) {
-        let amount = directDamage(owner, tank, WEAPON_BALANCE.elementalWind.fireDamage, true);
+      if ((vortex.fire || vortex.plasma) && vortex.hitRounds[tank.id] !== game.roundNumber) {
+        let amount = directDamage(owner, tank, vortex.plasma ? 32 : WEAPON_BALANCE.elementalWind.fireDamage, true);
         if (tank.shieldCharges > 0) { amount = Math.ceil(amount * .35); tank.shieldCharges -= 1; tank.shield = tank.shieldCharges > 0; }
         amount = Math.min(amount, tank.health); tank.health -= amount; tank.alive = tank.health > 0;
         tank.lastDamageSourceId = owner?.id || null; tank.lastDamageTurn = game.turnNumber; tank.lastDamageRound = game.roundNumber;
@@ -4602,6 +4672,8 @@ export function chooseBotTarget(game, bot, targets) {
   const structures = (game.objects || []).filter((object) => object.active !== false && ['building', 'shack', 'crane', 'fuelTank', 'barrel'].includes(object.type));
   const score = (target) => {
     const distance = Math.abs(target.x - bot.x);
+    if (bot.personality === 'vengeful' && bot.lastDamageSourceId === target.id) return -1000;
+    if (bot.personality === 'strategist' && target.swimming && bot.ammo?.zeus && !bot.swimming) return -500;
     if (bot.personality === 'aggressive') return distance * .55 + target.health * 1.4;
     if (bot.personality === 'support' && allies.length) return Math.min(...allies.map((ally) => Math.abs(target.x - ally.x))) + distance * .2;
     if (bot.personality === 'demolisher' && structures.length) return Math.min(...structures.map((object) => Math.abs(target.x - object.x))) + distance * .35;
@@ -4642,10 +4714,13 @@ export function chooseBotShot(room, bot, target, difficulty = 'normal') {
 }
 
 function chooseBotWeapon(game, bot, target, difficulty, random) {
+  if (bot.boss && bot.ammo.zeus && bot.turnsPlayed % 3 === 0) return 'zeus';
+  if (bot.chaosWeapon && bot.ammo[bot.chaosWeapon]) return bot.chaosWeapon;
   if (game.roundNumber === 1) return 'standard';
   if (difficulty === 'easy') return 'standard';
   const distance = Math.abs(target.x - bot.x);
   const ready = (type) => bot.arsenal?.includes(type) && (bot.ammo?.[type] || 0) > 0;
+  if (ready('zeus') && target.swimming && !bot.swimming) return 'zeus';
   if (ready('vitalRecycling') && bot.health < bot.maxHealth * .45) return 'vitalRecycling';
   if (ready('lightningRod') && !(game.objects || []).some((object) => object.active && object.type === 'lightningRod' && object.ownerId === bot.id) && random() > .58) return 'lightningRod';
   if (ready('flyingHunter') && distance > 500 && random() > .55) return 'flyingHunter';
@@ -4672,7 +4747,8 @@ export function sanitizeRules(rules = {}) {
     powerupCount: clamp(Number.isFinite(Number(rules.powerupCount)) ? Number(rules.powerupCount) : DEFAULT_RULES.powerupCount, 0, 20),
     botCount: clamp(Number(rules.botCount) || 0, 0, 9),
     botDifficulty: ['easy', 'normal', 'hard'].includes(rules.botDifficulty) ? rules.botDifficulty : 'normal',
-    gameMode: ['ffa', 'coop', 'teams', 'hill', 'teamHill', 'survival'].includes(rules.gameMode) ? rules.gameMode : 'ffa',
+    variant: ['boss','chaos'].includes(rules.gameMode) ? rules.gameMode : null,
+    gameMode: rules.gameMode === 'boss' ? 'coop' : ['ffa', 'coop', 'teams', 'hill', 'teamHill', 'survival'].includes(rules.gameMode) ? rules.gameMode : 'ffa',
     friendlyFire: rules.friendlyFire === true || rules.friendlyFire === 'on' || rules.friendlyFire === 'true',
     teamCount: clamp(Math.round(Number(rules.teamCount) || DEFAULT_RULES.teamCount), 2, 4),
     gameSpeed: [0.75, 1, 1.5, 2].includes(Number(rules.gameSpeed)) ? Number(rules.gameSpeed) : 1,

@@ -9,7 +9,7 @@ if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Bui
 const out = path.join(root, 'output/host', new Date().toISOString().replace(/[:.]/g, '-'));
 const stage = path.join(out, 'server');
 await mkdir(stage, { recursive: true });
-for (const name of ['client', 'shared', 'server']) await cp(path.join(root, name), path.join(stage, name), { recursive: true });
+for (const name of ['client', 'shared', 'server']) await cp(path.join(root, name), path.join(stage, name), { recursive: true, filter: src => path.basename(src) !== 'thumb_cache' });
 for (const name of ['package.json', 'package-lock.json', 'INICIAR_ONLINE.bat']) await copyFile(path.join(root, name), path.join(stage, name));
 await mkdir(path.join(stage, 'scripts'));
 for (const name of ['public-launcher.mjs', 'host-launcher.mjs', 'install-tunnel.ps1']) await copyFile(path.join(root, 'scripts', name), path.join(stage, 'scripts', name));

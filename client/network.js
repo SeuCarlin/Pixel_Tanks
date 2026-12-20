@@ -5,7 +5,7 @@ export class GameNetwork extends EventTarget {
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.socket = new WebSocket(`${protocol}//${location.host}`);
     this.socket.addEventListener('open', () => { this.reconnectAttempts = 0; clearInterval(this.heartbeat); this.heartbeat = setInterval(() => this.send('PING', { at: Date.now() }), 25000); this.emit('status', { online: true }); });
-    this.socket.addEventListener('close', () => { clearInterval(this.heartbeat); this.emit('status', { online: false }); clearTimeout(this.reconnectTimer); const delay = Math.min(30000, 1000 * 2 ** this.reconnectAttempts++); this.reconnectTimer = setTimeout(() => this.connect(), delay); });
+    this.socket.addEventListener('close', (event) => { clearInterval(this.heartbeat); if (event.code === 4001) { this.emit('status', { online: false, replaced: true }); return; } this.emit('status', { online: false }); clearTimeout(this.reconnectTimer); const delay = Math.min(30000, 1000 * 2 ** this.reconnectAttempts++); this.reconnectTimer = setTimeout(() => this.connect(), delay); });
     this.socket.addEventListener('error', () => this.socket?.close());
     this.socket.addEventListener('message', (event) => { const message = JSON.parse(event.data); this.emit(message.type, message.payload); });
   }

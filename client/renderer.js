@@ -688,6 +688,7 @@ export class Renderer {
     this.drawSpecialistControl(c, time);
     for (const player of this.game.players) this.drawTank(c, this.visualPlayers.get(player.id), this.game.players[this.game.turnIndex]?.id === player.id, time);
     for (const object of this.visualObjects) if (object.active && object.type === 'treeSmall') this.drawTreeCover(c, object, time);
+    this.drawReactions(c, time);
     this.drawNinjaGhosts(c, time);
     this.drawSoapBubbles(c, time); this.drawHarpoonCable(c, time); this.drawNinjaSlashes(c, time);
     this.drawMovementPreview(c, time); this.drawBlinkPreview(c, time); this.drawNinjaFatalPreview(c, time);
@@ -934,6 +935,33 @@ export class Renderer {
     }
   }
 
+  drawReactions(c, time) {
+    const now = this.worldNow();
+    c.save();
+    for (const cloud of this.game.steamClouds || []) {
+      const age = (now - cloud.startsAt) / (cloud.endsAt - cloud.startsAt);
+      if (age < 0 || age > 1) continue;
+      c.fillStyle = '#c7eeff';
+      for (let i=0;i<36;i++) {
+        const t = (i / 36 + age * 2) % 1;
+        const size = 8 + 22*t;
+        c.globalAlpha = .45 * Math.sin(t*Math.PI) * Math.min(1,(1-age)*4);
+        c.fillRect(cloud.x + Math.sin(i*7.8 + time/680)*(32+t*52) - size/2, cloud.y - t*115, size, size);
+      }
+    }
+    c.globalAlpha = 1;
+    c.strokeStyle = '#e2ffff'; c.shadowColor = '#45d6ff'; c.shadowBlur = 10; c.lineWidth = 3;
+    for (const lake of this.game.waterZones || []) {
+      if (!lake.shockAt || now < lake.shockAt || now-lake.shockAt > 1600) continue;
+      c.beginPath();
+      for (let x=lake.x-lake.radius;x<=lake.x+lake.radius;x+=9) {
+        const y = waterSurfaceAt(lake,now,x);
+        if (Number.isFinite(y)) c.lineTo(x,y+Math.sin(x*47+Math.floor(time/60))*9);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
   drawWaterZones(c, time) {
     if (!this.game?.waterZones?.length) return;
     const visibleLeft = Math.max(0, Math.floor(this.camera.x) - 8);
@@ -1088,6 +1116,15 @@ export class Renderer {
   }
 
   drawVortexElement(c,vortex,time){
+    if (vortex.plasma) {
+      c.save(); c.strokeStyle='#e3b2ff'; c.shadowColor='#b050ff'; c.shadowBlur=12; c.lineWidth=3;
+      for(let branch=0;branch<3;branch++) {
+        c.beginPath();
+        for(let i=0;i<=24;i++) c.lineTo(vortex.x+Math.sin(i*1.7+branch*2+Math.floor(time/80))*vortex.width*(.08+i/64),vortex.y-vortex.height*i/24);
+        c.stroke();
+      }
+      c.restore();
+    }
     if(!vortex.water && !vortex.ice)return;
     c.save();c.globalAlpha=.65;c.strokeStyle=vortex.ice?'#bdf9ff':'#4cbcff';c.lineWidth=5;
     for(let i=0;i<18;i++){const f=(i/18+time/3500)%1,angle=time/150+i*2.4,x=vortex.x+Math.cos(angle)*vortex.width*(.15+f*.35),y=vortex.y-f*vortex.height;c.fillStyle=vortex.ice?'#e4ffff':'#62ccff';c.fillRect(x,y,vortex.ice?6:4,vortex.ice?7:10);if(i%3===0){c.beginPath();c.ellipse(vortex.x,y,vortex.width*(.15+f*.35),8,0,0,Math.PI*1.8);c.stroke();}}
@@ -1725,6 +1762,19 @@ export class Renderer {
     if (p.ceilingClinging || p.surfaceClinging?.side === 'bottom') { c.rotate(Math.PI); bodyRotation += Math.PI; }
     else if (p.surfaceClinging?.side === 'left') { c.rotate(Math.PI / 2); bodyRotation += Math.PI / 2; }
     else if (p.surfaceClinging?.side === 'right') { c.rotate(-Math.PI / 2); bodyRotation -= Math.PI / 2; }
+    if (p.boss) {
+      c.scale(1.45,1.45); c.save(); c.strokeStyle='#ff9e45'; c.shadowColor='#ff481f'; c.shadowBlur=8; c.lineWidth=2;
+      c.beginPath(); c.moveTo(-10,-25); c.lineTo(-12,-33); c.lineTo(-5,-29); c.lineTo(0,-36); c.lineTo(5,-29); c.lineTo(12,-33); c.lineTo(10,-25); c.closePath(); c.stroke(); c.restore();
+    }
+    if (p.health < p.maxHealth*.45 && !p.swimming) {
+      c.save();
+      for (let i=0;i<8;i++) {
+        const t=(time/1150+i/8)%1;
+        c.globalAlpha=.8*(1-t); c.fillStyle=t<.2 && p.health<p.maxHealth*.25?'#ff8634':'#6e7884';
+        c.fillRect(-12*p.facing+Math.cos(i+time/270)*6,-8-38*t,3+t*6,3+t*6);
+      }
+      c.restore();
+    }
     if (p.classType === 'elementalist') this.drawElementalAura(c, p, time);
     if (p.splitDamageUntilRound >= this.game.roundNumber) { c.save(); c.globalAlpha = .45 + Math.sin(time / 135) * .16; c.strokeStyle = '#69e6ff'; c.lineWidth = 3; c.setLineDash([5, 4]); c.beginPath(); c.arc(0, 0, 28 + Math.sin(time / 240) * 3, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.restore(); }
     if (p.armorAuraActive && !p.teslaDisabledTurns) { c.save(); c.globalAlpha = .24 + Math.sin(time / 230) * .07; c.strokeStyle = '#90ddff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 31, 0, Math.PI * 2); c.stroke(); c.restore(); }

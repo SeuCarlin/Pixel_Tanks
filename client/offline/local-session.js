@@ -16,7 +16,8 @@ export class LocalSession {
   prepare(payload, socket) {
     const requested = Number(payload.rules?.localPlayers) || 1;
     this.humanCount = payload.quickTraining || payload.debugMode ? 1 : Math.max(1, Math.min(10, Math.floor(requested)));
-    const bots = Math.max(this.humanCount === 1 ? 1 : 0, Math.min(10 - this.humanCount, Math.floor(Number(payload.rules?.botCount) || 0)));
+    const bots = payload.rules?.gameMode === 'boss' ? 1 : Math.max(this.humanCount === 1 ? 1 : 0, Math.min(10 - this.humanCount, Math.floor(Number(payload.rules?.botCount) || 0)));
+    if (payload.rules?.gameMode === 'boss' && this.humanCount > 9) throw new Error('O Titã precisa de uma vaga. Escolha até 9 humanos.');
     payload.rules = { ...payload.rules, botCount: bots, maxPlayers: Math.min(10, Math.max(this.humanCount + bots, Number(payload.rules?.maxPlayers) || 2)) };
     payload.accountToken = null;
     this.rooms.rooms.clear(); this.sockets = [socket]; this.active = socket;

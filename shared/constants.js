@@ -136,6 +136,12 @@ export const CLASS_STATS = Object.freeze({
   specialist: { health: -10, speed: 2, fuel: 5, standardDamage: -2, frontline: 0 },
   elementalist: { health: -20, speed: 10, fuel: 10, standardDamage: 5, frontline: -2 },
 });
+export const SPECIALTIES = Object.freeze({
+  armored: { name:'FORTALEZA', color:'#96dcff', description:'Recupera uma carga de escudo a cada dois turnos próprios.' },
+  ninja: { name:'PASSO FANTASMA', color:'#c39bff', description:'+35 de combustível a cada turno para manobrar.' },
+  healer: { name:'SOCORRISTA', color:'#95ffb3', description:'Cura 12 HP em você e nos aliados a menos de 450 blocos horizontais a cada turno.' },
+  incendiary: { name:'PIROMANTE', color:'#ff9752', description:'Cria uma zona de fogo na posição inicial de cada turno.' }
+});
 export const CLASS_EVOLUTIONS = Object.freeze({
   fortify: { name: 'FORTIFICAR', short: 'CASCO', color: '#80d8f2', health: 30, damage: 0, description: '+30 de vida máxima e +30 HP imediatamente. Pode ser escolhida duas vezes.' },
   overdrive: { name: 'SOBRECARGA', short: 'DANO', color: '#ff8064', health: 0, damage: 6, description: '+6 de dano em cada acerto direto ou explosivo contra inimigos. Pode ser escolhida duas vezes.' },

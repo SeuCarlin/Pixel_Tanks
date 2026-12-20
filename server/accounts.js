@@ -82,7 +82,7 @@ export class AccountStore {
   }
 
   recordMatch(room, result) {
-    if (room.game.debugMode || room.game.training) return false;
+    if (room.game.debugMode || room.game.training || room.game.freePlay || room.game.variant === 'chaos') return false;
     let changed = false;
     for (const entry of result.players) {
       const roomPlayer = room.players.find((player) => player.id === entry.playerId);

@@ -57,11 +57,12 @@
         </div>
         <form id="createForm" class="form active">
           <label>SEU CODINOME<input name="nickname" maxlength="18" placeholder="Ex: Comandante" required></label>
+          <label class="room-listing"><input type="checkbox" name="listed"> LISTAR SALA NESTE SERVIDOR</label>
           <label>NOME DA SALA<input name="roomName" maxlength="18" placeholder="Arena do caos"></label>
           <div class="grid-2 home-basics">
             <label>JOGADORES<select name="maxPlayers"><option>2</option><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
             <label>BOTS<select name="botCount"><option value="0">Nenhum</option><option value="1" selected>1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option><option value="8">8 bots</option><option value="9">9 bots</option></select></label>
-            <label>MODO DE JOGO<select name="gameMode"><option value="ffa" selected>Cada um por si</option><option value="teams">VS Equipes</option><option value="teamHill">Domínio por Equipes</option><option value="coop">Coop: humanos vs bots</option><option value="hill">Rei da Colina</option><option value="survival">Sobrevivência: lava ascendente</option></select></label>
+            <label>MODO DE JOGO<select name="gameMode"><option value="ffa" selected>Cada um por si</option><option value="teams">VS Equipes</option><option value="teamHill">Domínio por Equipes</option><option value="boss">Titã: chefe cooperativo</option><option value="chaos">Caos: arma por turno</option><option value="coop">Coop: humanos vs bots</option><option value="hill">Rei da Colina</option><option value="survival">Sobrevivência: lava ascendente</option></select></label>
             <label>DIFICULDADE IA<select name="botDifficulty"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select></label>
           </div>
           <p id="modeHelp" class="mode-help">Elimine os demais tanques ou vença pelo limite de rodadas.</p>
@@ -89,6 +90,8 @@
           </div></details>
         </form>
         <form id="joinForm" class="form">
+          <button type="button" class="secondary" id="findRooms">BUSCAR SALAS ABERTAS</button>
+          <div id="openRooms" aria-live="polite" hidden></div>
           <p id="inviteNotice" class="invite-notice" hidden>CONVITE RECEBIDO <b id="inviteRoomCode"></b><span>Escolha seu codinome para entrar direto nesta sala.</span></p>
           <label>SEU CODINOME<input name="nickname" maxlength="18" placeholder="Ex: Comandante" required></label>
           <label>CÓDIGO DA SALA<input class="room-code-input" name="code" maxlength="6" placeholder="ABC123" autocomplete="off" required></label>
@@ -234,6 +237,8 @@
         <p class="eyebrow">BATALHA ENCERRADA</p><div class="trophy">♛</div>
         <h2 id="winnerName">VITÓRIA</h2><p id="winnerSubtitle">Último tanque de pé.</p>
         <div id="resultSummary" class="result-summary"></div>
+        <button class="secondary" id="shotReplay" hidden></button>
+        <canvas hidden id="shotMap" width="800" height="230" aria-label="Trajetória do último disparo visível" style="width:100%;margin-top:8px"></canvas>
         <div id="ranking" class="ranking"></div>
         <section id="matchRecords" class="match-records-panel" aria-label="Estatísticas e medalhas da partida"></section>
         <p id="accountSaveNote" class="account-save-note"></p>
@@ -254,6 +259,7 @@
       <p>Compartilhe este link para entrar diretamente na sala, sem digitar o código.</p>
       <label id="inviteAddressLabel" for="inviteAddress" hidden>ENDEREÇO DO ANFITRIÃO</label>
       <select id="inviteAddress" aria-label="Endereço para convite" hidden></select>
+      <img id="inviteQr" alt="QR Code para entrar nesta sala" width="164" height="164" hidden>
       <label for="inviteLink">LINK DA SALA</label>
       <input id="inviteLink" type="text" readonly aria-label="Link de convite da sala">
       <div class="invite-actions"><button id="copyInviteLink" class="primary" type="button">COPIAR LINK ↗</button><button id="shareInviteLink" class="secondary" type="button" hidden>COMPARTILHAR</button></div>
