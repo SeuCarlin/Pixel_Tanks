@@ -1,7 +1,7 @@
 # TankDots Wars
 
-[▶ Jogar no servidor do SeuCarlin](https://cashiers-surveillance-hardly-increased.trycloudflare.com)
+[▶ Jogar no servidor do SeuCarlin](https://seeds-firm-ian-paintings.trycloudflare.com)
 
 Este é o último endereço anunciado. O servidor só funciona com o PC do anfitrião ligado. Se não abrir, atualize esta página ou jogue [no itch.io](https://seucarlin.itch.io/tank-dot-arena).
 
-Atualizado em 2026-12-20T18:57:54.325Z
+Atualizado em 2026-12-20T19:05:43.480Z
