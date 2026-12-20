@@ -1,3 +1,4 @@
+import { pennants } from '/shared/daily.js';
 import { installMapEditor } from './map-editor.js';
 import { missions } from '/shared/campaign.js';
 import { playTacticalReplay } from './tactical-replay.js';
@@ -218,7 +219,38 @@ $('#scoreStrip').onclick = (event) => { const card = event.target.closest('.scor
 $('#scoreStrip').ondblclick=(event)=>{const card=event.target.closest('.score-player');if(card)showClassInfo(card.dataset.playerId);};
 $('#scoreStrip').onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { const card = event.target.closest('.score-player'); if (card) { event.preventDefault();renderer.focusPlayer(card.dataset.playerId); } } };
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#classInfoPanel').hidden) closeClassInfo(); });
-function send(type, payload) { if (serverCompatible) net.send(type, payload); }
+function send(type, payload) {
+  if ([CLIENT.CREATE_ROOM,CLIENT.JOIN_ROOM].includes(type)) payload = {...payload,pennant:localStorage.getItem('tankPennant')};
+  if (serverCompatible) net.send(type, payload);
+}
+$('#garageStart').onclick = async () => {
+  const garage = $('#garage');
+  garage.showModal();
+  $('#garageNote').textContent = 'Escolha um visual para as próximas salas neste navegador. Não altera os atributos.';
+  $('#flagChoices').replaceChildren(...Object.entries(pennants).map(([id,name],i)=>{
+    const button = document.createElement('button');
+    button.style.setProperty('--flag',['transparent','#ff9345','#59efff','#d77aff'][i]);
+    button.innerHTML = '<i></i>'+name;
+    button.setAttribute('aria-pressed',String((localStorage.getItem('tankPennant')||'none')===id));
+    button.onclick = () => {
+      localStorage.setItem('tankPennant',id);
+      for(const other of $('#flagChoices').children) other.setAttribute('aria-pressed',String(button===other));
+      $('#garageNote').textContent = name+' • equipado para a próxima sala.';
+    };
+    return button;
+  }));
+  const track = $('#dailyTrack');
+  track.textContent = 'Consultando progresso…';
+  const profile = await accountUI.refresh();
+  if (!profile) {
+    track.innerHTML='<button class="primary">ENTRAR PARA VER MISSÕES</button>';
+    track.firstChild.onclick=()=>{garage.close();accountUI.show();};
+    return;
+  }
+  track.innerHTML=profile.progression.daily.goals.map(({label,current,target,bonus}) =>
+    '<section><b>'+label+'</b><strong>'+(current>=target?'✓ RECEBIDO':'+'+bonus+' BD')+'</strong><progress max="'+target+'" value="'+current+'"></progress><span>'+current+' / '+target+'</span></section>'
+  ).join('');
+};
 let preparationCode = '', preparationCodeAt = 0;
 const preparationCodeNotices = new Set();
 net.on(SERVER.ROOM_STATE, state => {

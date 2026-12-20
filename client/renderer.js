@@ -1762,6 +1762,17 @@ export class Renderer {
     if (p.ceilingClinging || p.surfaceClinging?.side === 'bottom') { c.rotate(Math.PI); bodyRotation += Math.PI; }
     else if (p.surfaceClinging?.side === 'left') { c.rotate(Math.PI / 2); bodyRotation += Math.PI / 2; }
     else if (p.surfaceClinging?.side === 'right') { c.rotate(-Math.PI / 2); bodyRotation -= Math.PI / 2; }
+    if (p.pennant && p.pennant !== 'none') {
+      c.save(); c.scale(-p.facing,1);
+      c.fillStyle='#d1e3f0'; c.fillRect(12,-24,1.5,25);
+      const tint = {solar:'#ff9345', frost:'#59efff',pulse:'#d77aff'}[p.pennant];
+      for (let i=0;i<14;i++) {
+        const y=-24+Math.round(Math.sin(time/190-i*.4)*i/9);
+        c.fillStyle=tint; c.fillRect(14+i,y,1.25,10-Math.floor(i/3));
+        c.fillStyle=i%5===0?'#fff':'#112038'; c.fillRect(14+i,y+3,1.25,2);
+      }
+      c.restore();
+    }
     if (p.boss) {
       c.scale(1.45,1.45); c.save(); c.strokeStyle='#ff9e45'; c.shadowColor='#ff481f'; c.shadowBlur=8; c.lineWidth=2;
       c.beginPath(); c.moveTo(-10,-25); c.lineTo(-12,-33); c.lineTo(-5,-29); c.lineTo(0,-36); c.lineTo(5,-29); c.lineTo(12,-33); c.lineTo(10,-25); c.closePath(); c.stroke(); c.restore();
@@ -3067,7 +3078,7 @@ export class Renderer {
     if (shot.shockwave) { this.spawnImpactEcho(x, y, 'shockwave', Math.max(radius, 116)); for (let i = 0; i < 110; i += 1) { const angle = i / 110 * Math.PI * 2; this.addParticle({ kind: 'spark', x, y, vx: Math.cos(angle) * (260 + i % 4 * 45), vy: Math.sin(angle) * (260 + i % 4 * 45), size: 2 + i % 3, color: i % 3 ? '#90f4ff' : '#ffffff', gravity: 0, life: .42 + i % 4 * .06, bounce: 0, drag: .97 }); } }
     if (shot.bigExplosion) { this.spawnImpactEcho(x, y, 'bigExplosion', Math.max(radius, 135)); this.floaters.push({ x, y: y - 62, text: 'ÁREA EXPANDIDA', age: 0, life: 1.6, color: '#ff7096' }); }
     const icyImpact = shot.freeze || ['elementalIce', 'cryoMortar'].includes(shot.weapon);
-    const specialImpactColors = { plasmaCore: ['#f3e0ff', '#bd82ff', '#6a46c7'], corrosionShell: ['#edffb1', '#9af369', '#467c36'] }[shot.weapon];
+    const specialImpactColors = { pulseMine:['#ffffff','#5eeaff','#246dd7'],fanBurst:['#ffedaf','#ffa445','#cb4022'], plasmaCore: ['#f3e0ff', '#bd82ff', '#6a46c7'], corrosionShell: ['#edffb1', '#9af369', '#467c36'] }[shot.weapon];
     const impactColors = icyImpact ? ['#eaffff', '#95eaff', '#55bbdc'] : ['zeus', 'teslaOrb', 'verticalStrike', 'waterHunter', 'waterTorpedo', 'elementalWater'].includes(shot.weapon) ? ['#f2ffff', '#8beaff', '#3c9be0'] : shot.weapon === 'elementalEarth' ? ['#fff0bb', '#c99858', '#7c5a43'] : shot.weapon === 'kineticCannon' ? ['#fff3b9', '#ffca69', '#7289a1'] : shot.weapon === 'droneStrike' ? ['#fff2c1', '#ffbb59', '#e46a42'] : shot.weapon === 'meteorSalvo' ? ['#fff2b4', '#ff9e4f', '#c54236', '#60414a'] : shot.weapon === 'markerBomb' ? ['#fff2bb', '#ffad5f', '#e55448'] : shot.weapon === 'cluster' ? ['#ffe9ff', '#d18aff', '#7650b8'] : shot.weapon === 'fireworks' ? ['#fff3a8', '#ff7cda', '#7beaff'] : shot.weapon === 'gravity' ? ['#edd8ff', '#b185ed', '#62459e'] : FIRE;
     if (shot.weapon === 'waterHunter' && shot.sharkBite) { this.floaters.push({ x, y: y - 58, text: 'MORDIDA DO TUBARÃO!', age: 0, life: 2, color: '#d9fbff' }); this.spawnImpactEcho(x, y, 'waterHunter', 82, 1500); for (let tooth = 0; tooth < 28; tooth += 1) { const side = tooth % 2 ? -1 : 1; const angle = (tooth / 28 - .5) * 1.7; this.addParticle({ kind: 'spark', x: x + Math.cos(angle) * 24, y: y + side * (8 + Math.abs(angle) * 9), vx: Math.cos(angle) * (80 + tooth % 4 * 25), vy: side * (45 + tooth % 5 * 18), size: tooth % 3 ? 3 : 5, color: tooth % 4 ? '#eaffff' : '#63d7ee', gravity: 45, life: .35 + tooth % 5 * .07, bounce: 0, drag: .92 }); } }
     const palette = specialImpactColors || impactColors;

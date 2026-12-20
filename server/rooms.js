@@ -1,4 +1,5 @@
 import { validateMap } from '../shared/custom-map.js';
+import { pennants } from '../shared/daily.js';
 import { campaignRules, missions } from '../shared/campaign.js';
 import crypto from 'node:crypto';
 import { CLASS_BALANCE, CLASS_DEFS, CLASS_STATS, DEFAULT_ARSENAL, PLAYER_COLORS, SELECTABLE_ARSENAL_ITEMS, TEAM_COLORS } from '../shared/constants.js';
@@ -66,11 +67,12 @@ export class RoomManager {
     const stage = payload.campaign;
     if (stage != null) {
       const completed = this.collectionFor?.(payload.accountId)?.campaign || 0;
-      payload = { nickname:payload.nickname, accountId:payload.accountId,
+      payload = { pennant:payload.pennant,nickname:payload.nickname, accountId:payload.accountId,
         rules:campaignRules(stage, completed), roomName:missions[stage-1].name };
     }
     let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (this.rooms.has(code));
     const player = this.makePlayer(socket, payload.nickname, 0, payload.accountId);
+    player.pennant = typeof payload.pennant === 'string' && Object.hasOwn(pennants,payload.pennant) ? payload.pennant : 'none';
     const rules = sanitizeRules(payload.debugMode ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 50, turnSeconds: 90, powerupCount: 0, gameSpeed: 1, mapType: 'flat', health: 300, gameMode: 'ffa', classesEnabled: true, mines: false, enabledEvents: [] } : payload.quickTraining ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 10, turnSeconds: 30, powerupCount: 16, gameSpeed: 1, mapType: 'flat', health: 200, gameMode: 'ffa', classesEnabled: true, mines: false } : payload.rules);
     if (payload.customMap != null && !payload.quickTraining && !payload.debugMode) {
       rules.customMap = validateMap(payload.customMap);
@@ -120,6 +122,7 @@ export class RoomManager {
     if (room.game || room.players.length >= room.rules.maxPlayers) throw new Error(room.game ? 'A partida já começou.' : 'Sala lotada.');
     if (room.players.some((p) => p.nickname.toLowerCase() === String(payload.nickname).trim().toLowerCase())) throw new Error('Esse nickname já está em uso.');
     const player = this.makePlayer(socket, payload.nickname, room.players.length, payload.accountId);
+    player.pennant = typeof payload.pennant === 'string' && Object.hasOwn(pennants,payload.pennant) ? payload.pennant : 'none';
     room.players.push(player); syncTeamAppearance(room); syncBotClasses(room); socket.roomCode = code; socket.playerId = player.id;
     return { room, token: player.token };
   }

@@ -1,7 +1,10 @@
+import { dailyState } from './daily.js';
 import { CLASS_DEFS, ARSENAL_DEFS } from './constants.js';
 export const STARTER_CLASSES = ['armored', 'attacker', 'bomber', 'healer'];
 export const STARTER_ARSENAL = ['heavy', 'cluster', 'jump', 'grenade', 'markerBomb', 'rescueFlare'];
 const rows = [
+  ['arsenal','fanBurst','assault','shots',60,4,550,'Céu de cobre','Dispare 60 projéteis'],
+  ['arsenal','pulseMine','control','arsenal.grenade',10,5,700,'Rebote orbital','Use a Granada Ricochete 10 vezes'],
   ['class','meteorologist','control','arsenal.zeus',8,5,900,'Condutor de tempestades','Use Zeus 8 vezes'],
   ['class','ninja','mobility','movement',5000,8,1400,'Passos nas sombras','Percorra 5.000 blocos'],
   ['class','saboteur','control','arsenal.mineLayer',12,6,1100,'Campo minado','Use o lança-minas 12 vezes'],
@@ -53,7 +56,7 @@ export function progressionState(account = {}) {
     if (complete || level >= card.level) owned.add(card.id);
     return { ...card, current, percent: Math.min(100, Math.floor(current / card.target * 100)), levelPercent: Math.min(100, Math.floor(level / card.level * 100)), owned: owned.has(card.id), earnedBy: complete ? 'conquista' : level >= card.level ? 'nível' : owned.has(card.id) ? 'Battle Dots' : null };
   });
-  return { campaign: account.campaign || 0, xp, level, nextLevelXp: 150 * level * level, balance: stored.balance || 0, owned: [...owned], cards,
+  return { daily:dailyState(account), campaign: account.campaign || 0, xp, level, nextLevelXp: 150 * level * level, balance: stored.balance || 0, owned: [...owned], cards,
     classes: [...STARTER_CLASSES, ...cards.filter(c => c.owned && c.kind === 'class').map(c => c.card)],
     arsenal: [...STARTER_ARSENAL, ...cards.filter(c => c.owned && c.kind === 'arsenal').map(c => c.card)],
     percent: Math.floor((STARTER_CLASSES.length + STARTER_ARSENAL.length + owned.size) / (STARTER_CLASSES.length + STARTER_ARSENAL.length + CARD_CHALLENGES.length) * 100) };

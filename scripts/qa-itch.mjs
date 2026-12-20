@@ -86,6 +86,10 @@ try {
   // Launch the actual normal setup flow in a fresh page.
   await page.goto(url);
   await page.locator('#audioPromptSkip').click();
+  await page.locator('#garageStart').click();
+  assert.equal(await page.locator('#dailyTrack progress').count(),3);
+  await page.locator('#flagChoices button').last().click();
+  await page.locator('#garage form button').click();
   await page.locator('#mapEditorStart').click();
   await page.locator('#mapTitle').fill('Oficina QA');
   await page.locator('#mapFlat').click();

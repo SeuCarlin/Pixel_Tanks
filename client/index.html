@@ -72,6 +72,7 @@
           <button id="trainingStart" class="training-start" type="button">▶ PARTIDA TESTE GUIADA <small>1 bot • começa em segundos • tutorial dentro da arena</small></button>
           </div>
           <button type="button" id="campaignStart" class="secondary">⚑ CAMPANHA SOLO <b>6 MISSÕES →</b></button>
+          <button type="button" id="garageStart" class="secondary">⚑ GARAGEM E MISSÕES DIÁRIAS</button>
           <button type="button" id="mapEditorStart" class="secondary">✎ EDITOR DE MAPAS</button>
           <details class="home-advanced"><summary>AJUSTES AVANÇADOS DA PARTIDA <span>⌄</span></summary><div class="home-advanced-inner">
           <div class="grid-2">
@@ -250,6 +251,13 @@
       </div>
     </section>
   </main>
+  <dialog id="garage" aria-labelledby="garageTitle">
+    <form method="dialog"><button class="secondary" aria-label="Fechar garagem">✕</button></form>
+    <small>OFICINA • VISUAL DO TANQUE</small><h2 id="garageTitle">BANDEIRAS</h2>
+    <div id="flagChoices"></div><p id="garageNote"></p>
+    <h2>MISSÕES DIÁRIAS</h2><div id="dailyTrack"></div>
+    <p>Renovação à meia-noite (UTC−3). Os bônus são automáticos ao terminar partidas válidas. Treino, laboratório e partidas livres não contam.</p>
+  </dialog>
   <dialog id="mapStudio" aria-labelledby="studioTitle">
     <header><div><small>OFICINA • TERRENO</small><h2 id="studioTitle">EDITOR DE MAPAS</h2></div><button class="secondary" data-close aria-label="Fechar editor">✕</button></header>
     <div class="studioRow"><label>NOME<input maxlength="26" id="mapTitle" value="Minha arena"></label><label>BIOMA<select id="mapTheme"></select></label><label>MEUS MAPAS<select id="mapLibrary"></select></label></div>

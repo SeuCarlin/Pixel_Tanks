@@ -1,9 +1,9 @@
 // Lightweight, code-drawn battle demonstrations. Only the opened preview animates.
 const GROUPS = {
   loot: 'lootbox ammoCrate overcharge mixer supply backpacker',
-  multi: 'extraShot doubleShot tripleShot cluster fireworks droneStrike mineLayer waterTorpedo meteorSalvo',
+  multi: 'fanBurst extraShot doubleShot tripleShot cluster fireworks droneStrike mineLayer waterTorpedo meteorSalvo',
   blast: 'bigExplosion megaMissile heavy grenade markerBomb kineticCannon bombardment plasmaCore',
-  control: 'freeze guidedBullet armorPiercer shockwave bunkerBuster verticalStrike',
+  control: 'pulseMine freeze guidedBullet armorPiercer shockwave bunkerBuster verticalStrike',
   heal: 'heal salvageHeal repairDrone fieldRepair vitalRecycling healingDrone healer luckyWinds rescueFlare ironheart',
   shield: 'extraLife shield invisibility splitDamage fireFoam armored',
   move: 'movementBoost extraFuel rocketDash lightningStep blink bridgeKit teleport excavator mirror trickster armoredDash jump spider harpoon ninjaFatal ninja',
@@ -53,6 +53,8 @@ const PHASES = {
 
 const SPECIAL_PHASES = {
   lootbox: ['HELICÓPTERO', 'CAIXA ENTREGUE', 'TRÊS APRIMORAMENTOS'],
+  fanBurst: ['CINCO TIROS', 'ABERTURA EM LEQUE', '15 HP POR IMPACTO'],
+  pulseMine: ['RICOCHETE', 'ONDA DE IMPULSO', 'REPELE SEM CRATERA'],
   heavy: ['DISTÂNCIA + ALTURA', 'OBUS FICA VERMELHO', 'DANO CRÍTICO'],
   markerBomb: ['PRIMEIRO QUIQUE', 'TRÊS MARCAS', 'DETONE AS MARCAS'],
   fireworks: ['DISPARE OU DETONE', '12 MICROFOGUETES', 'SOLO FRAGMENTADO'],

@@ -153,6 +153,8 @@ export const HILL_RULES = Object.freeze({ radius: 170, pointsToWin: 4 });
 
 export const WEAPON_BALANCE = Object.freeze({
   standard: { damage: 50, radius: 48, baseMin: 20, baseMax: 30, centerDamage: 50, headMin: 60, headMax: 80 },
+  fanBurst: { damage: 15, radius: 34, projectiles: 5 },
+  pulseMine: { damage: 32, radius: 108 },
   heavy: { damage: 58, radius: 72, maxMultiplier: 1.8, criticalThreshold: 1.55, criticalMultiplier: 1.35 },
   cluster: { damage: 26, radius: 38, projectiles: 3 },
   fireworks: { damage: 26, radius: 44, secondaryDamage: 7, secondaryRadius: 30, secondaryBursts: 12, spread: 156 },
@@ -201,7 +203,7 @@ export const MIXER_WEAPONS = Object.freeze(['heavy', 'zeus', 'teslaOrb', 'kineti
 export const MIXER_COOLDOWN_ROUNDS = 2;
 // Number of the owner's turns between a charge being spent and refilled.
 export const ARSENAL_COOLDOWN_TURNS = Object.freeze({
-  heavy: 2, cluster: 3, fireworks: 3, zeus: 3, gravity: 4, grenade: 3,
+  fanBurst: 3, pulseMine: 3, heavy: 2, cluster: 3, fireworks: 3, zeus: 3, gravity: 4, grenade: 3,
   mineLayer: 3, moleBomb: 3, armoredDash: 3, verticalStrike: 2,
   sentry: 4, jump: 2, spider: 4, droneStrike: 3, teslaOrb: 4,
   seismicCharge: 4, lightningRod: 3, flyingHunter: 4,
@@ -279,6 +281,8 @@ export const CLASS_POWERUP_SYNERGY = Object.freeze({
 });
 
 export const ARSENAL_DEFS = Object.freeze({
+  fanBurst: { name:'LEQUE DE COBRE', short:'LEQUE', kind:'shot', color:'#ffb24b', description:'Dispara cinco projéteis em leque, com 15 de dano base cada. Concentre os impactos de perto ou cubra uma área distante.' },
+  pulseMine: { name:'GRANADA DE IMPULSO', short:'PULSO', kind:'shot', color:'#52e8ff', description:'Ricocheteia e detona com 32 de dano base, raio de 108 blocos e forte repulsão, sem abrir cratera.' },
   heavy: { name: 'OBUS PESADO', short: 'OBUS', kind: 'shot', color: '#ff9f5a', description: 'Altura e distância aumentam dano e raio; tiros muito carregados causam dano crítico.' },
   cluster: { name: 'FRAGMENTÁRIA', short: 'FRAG', kind: 'shot', color: '#b267ff', description: 'Lança uma cápsula violeta. Durante o voo, toque ou pressione espaço novamente para dividi-la em três mísseis que caem.' },
   fireworks: { name: 'FOGOS DE ARTIFÍCIO', short: 'FOGOS', kind: 'shot', color: '#ff69c8', description: 'Toque ou pressione espaço durante o voo para detonar. Doze microfoguetes saem em todas as direções, inclusive para o alto, e explodem ao colidir.' },

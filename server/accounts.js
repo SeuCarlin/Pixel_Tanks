@@ -1,3 +1,4 @@
+import { creditDaily } from '../shared/daily.js';
 import { creditMission } from '../shared/campaign.js';
 import crypto from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -108,6 +109,7 @@ export class AccountStore {
         }
       }
       const rewards = matchRewards(entry.metrics, won);
+      creditDaily(account, entry.metrics, won, rewards);
       creditMission(account, room.game.campaign, won, rewards);
       entry.rewards = rewards;
       account.progression = { xp: previousProgress.xp + rewards.xp, balance: previousProgress.balance + rewards.dots, owned: previousProgress.owned };

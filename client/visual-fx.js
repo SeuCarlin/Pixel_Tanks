@@ -38,6 +38,8 @@ const PROFILES = Object.freeze({
   cryoMortar: ['crystal', '#ffffff', '#79e9ff', '#355c92', 1.5],
   meteorSalvo: ['rocket', '#fff0a6', '#ff704d', '#7d3034', 1.55],
   plasmaCore: ['orb', '#f7e4ff', '#b667ff', '#4b2e81', 1.42],
+  fanBurst: ['rocket','#fffad4','#ffae36','#993926',1.1],
+  pulseMine: ['orb','#ffffff','#54efff','#2655b8',1.45],
   corrosionShell: ['grenade', '#e8ffb5', '#8cdd4b', '#405e30', 1.3],
   rescueFlare: ['star', '#f0ffe5', '#76eab8', '#337b66', 1.3],
 });

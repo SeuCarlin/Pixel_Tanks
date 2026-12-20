@@ -1135,3 +1135,7 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 ## Editor de mapas
 - Desenho, suavização, 6 biomas, plataformas, desfazer, biblioteca local, JSON e código. Aplique antes de criar a sala. O servidor normaliza a largura e nivela as posições iniciais. Campanha e treino usam seus próprios terrenos.
 - 460 testes aprovados. Desktop/mobile em Chromium, exportação e reimportação, partida offline no iframe até turno 6, QA Windows e dois jogadores no túnel. Publicação itch.io pendente.
+
+## Garagem, diárias e arsenal
+- Três missões rotativas com bônus por perfil, reinício UTC−3, bandeiras por navegador e duas cartas (Leque de Cobre / Granada de Impulso).
+- 464 testes passaram. Validados pacote Windows, partida offline com garagem, fluxo de conta online, portal atualizado e dois jogadores públicos. Pendente upload do itch.io.

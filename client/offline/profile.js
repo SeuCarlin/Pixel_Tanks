@@ -1,3 +1,4 @@
+import { creditDaily } from '../../shared/daily.js';
 import { creditMission } from '../../shared/campaign.js';
 import { progressionState, matchRewards } from '../../shared/progression.js';
 
@@ -44,6 +45,7 @@ export function recordLocalMatch(game,hostId) {
     }
   }
   const rewards = matchRewards(entry.metrics,won);
+  creditDaily(account, entry.metrics, won, rewards);
   creditMission(account, game.campaign, won, rewards);
   account.lastMatch = game.matchAwards.matchId;
   account.lastRewards = rewards;
