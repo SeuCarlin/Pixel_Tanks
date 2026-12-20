@@ -1,3 +1,4 @@
+import { validateMap } from '../shared/custom-map.js';
 import { campaignRules, missions } from '../shared/campaign.js';
 import crypto from 'node:crypto';
 import { CLASS_BALANCE, CLASS_DEFS, CLASS_STATS, DEFAULT_ARSENAL, PLAYER_COLORS, SELECTABLE_ARSENAL_ITEMS, TEAM_COLORS } from '../shared/constants.js';
@@ -71,6 +72,10 @@ export class RoomManager {
     let code; do { code = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (this.rooms.has(code));
     const player = this.makePlayer(socket, payload.nickname, 0, payload.accountId);
     const rules = sanitizeRules(payload.debugMode ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 50, turnSeconds: 90, powerupCount: 0, gameSpeed: 1, mapType: 'flat', health: 300, gameMode: 'ffa', classesEnabled: true, mines: false, enabledEvents: [] } : payload.quickTraining ? { maxPlayers: 2, botCount: 1, botDifficulty: 'easy', roundLimit: 10, turnSeconds: 30, powerupCount: 16, gameSpeed: 1, mapType: 'flat', health: 200, gameMode: 'ffa', classesEnabled: true, mines: false } : payload.rules);
+    if (payload.customMap != null && !payload.quickTraining && !payload.debugMode) {
+      rules.customMap = validateMap(payload.customMap);
+      rules.mapType = rules.customMap.theme;
+    }
     if (stage != null) rules.campaign = stage;
     rules.training = Boolean(payload.quickTraining);
     rules.debugMode = Boolean(payload.debugMode);
@@ -204,6 +209,7 @@ export class RoomManager {
   rerollScenario(code, playerId) {
     const room = this.rooms.get(code);
     if (!room || room.hostId !== playerId) throw new Error('Apenas o anfitrião pode sortear outro cenário.');
+    if (room.rules.customMap) throw new Error('Este mapa foi desenhado pelo anfitrião.');
     if (room.rules.campaign) throw new Error('O cenário da campanha é fixo.');
     if (room.game) throw new Error('O cenário só pode ser sorteado antes da partida.');
     let nextSeed = crypto.randomInt(100000, 999999);

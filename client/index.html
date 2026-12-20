@@ -72,6 +72,7 @@
           <button id="trainingStart" class="training-start" type="button">▶ PARTIDA TESTE GUIADA <small>1 bot • começa em segundos • tutorial dentro da arena</small></button>
           </div>
           <button type="button" id="campaignStart" class="secondary">⚑ CAMPANHA SOLO <b>6 MISSÕES →</b></button>
+          <button type="button" id="mapEditorStart" class="secondary">✎ EDITOR DE MAPAS</button>
           <details class="home-advanced"><summary>AJUSTES AVANÇADOS DA PARTIDA <span>⌄</span></summary><div class="home-advanced-inner">
           <div class="grid-2">
             <label>VIDA<select name="health"><option>75</option><option>100</option><option selected>150</option><option>200</option></select></label>
@@ -249,6 +250,16 @@
       </div>
     </section>
   </main>
+  <dialog id="mapStudio" aria-labelledby="studioTitle">
+    <header><div><small>OFICINA • TERRENO</small><h2 id="studioTitle">EDITOR DE MAPAS</h2></div><button class="secondary" data-close aria-label="Fechar editor">✕</button></header>
+    <div class="studioRow"><label>NOME<input maxlength="26" id="mapTitle" value="Minha arena"></label><label>BIOMA<select id="mapTheme"></select></label><label>MEUS MAPAS<select id="mapLibrary"></select></label></div>
+    <div class="studioRow tools"><button data-tool="draw">✎ Desenhar</button><button data-tool="smooth">Suavizar</button><button data-tool="deck">+ Plataforma</button><button data-tool="erase">− Plataforma</button><button id="mapUndo">↶ Desfazer</button></div>
+    <canvas width="1024" height="324" id="mapSurface" aria-label="Desenhe o solo ou posicione plataformas"></canvas>
+    <p id="mapMessage" role="status"></p>
+    <div class="studioRow tools"><button id="mapFlat">Plano</button><button id="mapHills">Colinas</button><button id="mapExport">Exportar</button><button id="mapCode">Código</button><button id="mapImport">Importar</button><input type="file" id="mapFile" hidden accept=".json"><button id="mapSave">Salvar cópia</button></div>
+    <div id="mapShare" hidden><label>COPIE ESTE CÓDIGO OU COLE OUTRO MAPA<textarea id="mapText" maxlength="16384" rows="3"></textarea></label><button class="secondary" id="mapRead">ABRIR CÓDIGO</button></div>
+    <footer><button class="secondary" id="mapDisable">USAR MAPA PADRÃO</button><button class="primary" id="mapApply">APLICAR À SALA →</button></footer>
+  </dialog>
   <dialog id="campaignMap" aria-labelledby="campaignTitle">
     <form method="dialog"><button class="secondary" aria-label="Fechar campanha">✕</button></form>
     <p class="eyebrow">CAMPANHA SOLO</p>

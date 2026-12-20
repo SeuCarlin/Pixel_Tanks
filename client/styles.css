@@ -759,3 +759,25 @@ body.player-turn .canvas-wrap{box-shadow:inset 0 0 0 3px #b7ec58, inset 0 0 42px
 #campaignTrack .cleared small,#campaignTrack .current small{color:#caff31}
 @media(max-width:820px){#campaignTrack{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#campaignTrack{grid-template-columns:1fr}#campaignTrack img{max-width:70px}}
+
+#mapEditorStart{width:100%;margin-bottom:10px;color:#9fe7ff}
+#mapStudio{margin:auto;background:linear-gradient(145deg,#10293c,#08131e 60%);border:1px solid #648ca9;color:#eaf9ff;padding:clamp(12px,2vw,24px);width:min(920px,96vw);max-height:95dvh;overflow:auto}
+#mapStudio::backdrop{background:#020812e0}
+#mapStudio header,#mapStudio footer,.studioRow{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#mapStudio header{position:static;background:none;padding:0;height:auto}
+#mapStudio h2{font-size:clamp(20px,3vw,34px);margin:4px 0}
+#mapStudio small,#mapMessage{color:#caff31;font:12px/1.4 monospace}
+.studioRow{margin:12px 0}
+.studioRow label{flex:1 1 135px;min-width:0;font:11px monospace;color:#aed1e8}
+.studioRow input,.studioRow select{width:100%;margin-top:5px}
+.studioRow.tools button{flex:1 1 auto;font:bold 13px monospace;padding:10px 8px;color:#d7efff;border:1px solid #456782;background:#13283b}
+.studioRow.tools button[aria-pressed=true],.studioRow.tools button:enabled:hover{color:#0c1621;background:#caff31}
+.studioRow.tools button:disabled{opacity:.45}
+#mapSurface{display:block;position:static;width:100%;height:auto;touch-action:none;cursor:crosshair;outline:1px solid #6f9db7}
+#mapStudio footer button{flex:1 1 180px}
+@media(max-width:560px){#mapSurface{height:180px}.studioRow.tools button{font-size:12px;padding:8px 5px}#mapMessage{min-height:34px}}
+
+#mapStudio header [data-close]{width:40px;min-width:40px;padding:0;flex:none;height:40px}
+#mapStudio input:not([type=file]),#mapStudio select,#mapStudio textarea{background:#071420;color:#eaf9ff;border:1px solid #46627a;padding:8px;font:13px monospace}
+#mapShare{font:12px monospace;margin-bottom:12px}
+#mapShare textarea{display:block;width:100%;margin:6px 0}

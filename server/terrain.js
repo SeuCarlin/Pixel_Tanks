@@ -199,6 +199,9 @@ export function carveTerrain(terrain, cx, cy, radius, { excavateToSurface = fals
 }
 
 export function findSpawns(terrain, count) {
+  if (terrain.spawnPads?.length === count) return terrain.spawnPads.map(x => ({
+    x, y:terrain.heights[x]-WORLD.tankRadius, supportPlatformId:null, platformOffset:null
+  }));
   const arenaWidth = playableWidth(terrain);
   if (terrain.type === 'skylands') {
     const islands = terrain.floatingPlatforms.filter((platform) => platform.kind === 'skyIsland');

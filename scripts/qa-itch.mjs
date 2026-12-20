@@ -86,10 +86,21 @@ try {
   // Launch the actual normal setup flow in a fresh page.
   await page.goto(url);
   await page.locator('#audioPromptSkip').click();
+  await page.locator('#mapEditorStart').click();
+  await page.locator('#mapTitle').fill('Oficina QA');
+  await page.locator('#mapFlat').click();
+  await page.locator('[data-tool="deck"]').click();
+  await page.locator('#mapSurface').click({position:{x:200,y:60}});
+  await page.locator('#mapSave').click();
+  await page.locator('#mapCode').click();
+  assert.equal(JSON.parse(await page.locator('#mapText').inputValue()).decks.length,1);
+  await page.locator('#mapRead').click();
+  await page.locator('#mapApply').click();
   await page.locator('#createForm [name="nickname"]').fill('Offline QA');
   await page.locator('#createForm [name="botCount"]').selectOption('2');
   await page.locator('#createForm button[type="submit"]').click();
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).lobbyPlayers?.length === 3);
+  assert.equal(await page.locator('#scenarioName').textContent(),'OFICINA QA');
   await page.locator('#arsenalButton').click();
   await page.locator('#classCatalog [data-class-type="armored"]').click();
   await page.locator('#classNext').click();

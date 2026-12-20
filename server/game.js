@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { ARSENAL_COOLDOWN_TURNS, ARSENAL_DEFS, ARSENAL_ITEMS, ATTACKER_ELIMINATION_BONUS, CLASS_BALANCE, CLASS_DEFS, SPECIALTIES, CLASS_EVOLUTIONS, CLASS_POWERUP_SYNERGY, CLASS_POWERUP_WEIGHT, CLASS_STATS, classEvolutionRounds, CLUSTER_CAPSULE_SPEED, COLLECTIBLE_ITEMS, DEFAULT_ARSENAL, DEFAULT_RULES, DESTRUCTION_POINTS, ELEMENTAL_BOMBS, EVENT_DEFS, GAME_TIMING, HILL_RULES, MAP_STRUCTURE_BALANCE, MEGA_BOMB, megaCannonCost, MIXER_COOLDOWN_ROUNDS, MIXER_WEAPONS, NATIVE_MINE_DAMAGE, POWERUPS, REACTIVE_ARSENAL_ITEMS, SELECTABLE_ARSENAL_ITEMS, SHOT_PATH_RATE, SUPERHEAT, TEAM_COLORS, TREE_BALANCE, VECTOR_FLIGHT_RATE, WEAPON_BALANCE, WORLD, clamp, survivalLavaLevel } from '../shared/constants.js';
 import { advanceFlowLake, airPocketCurrents, carveFloodBasin, disturbWaterAt, ensureAirPockets, equalizeConnectedLakes, estimateLakeVolume, lakeHasBreach, LAKE_DRAIN_MS, WATER_CELL, swimmableWaterSurface, waterDepthAt, waterSurfaceAt } from '../shared/flood.js';
 import { seededRandom } from './random.js';
+import { customTerrain } from '../shared/custom-map.js';
 import { carveTerrain, findSpawns, generateTerrain, movingPlatformX, terrainY } from './terrain.js';
 import { terrainSolidAt } from '../shared/terrain-solid.js';
 import { advanceTallBodies, advanceWoodDebris, applyExplosion, impartTankMomentum, interruptTankControl, settlePlayers, settleScenarioObjects, simulateBouncingGrenade, simulateHarpoon, simulateMarkerBomb, simulateShot, simulateVectorShot } from './physics.js';
@@ -36,7 +37,7 @@ const FIREWORKS_MODE = Symbol('fireworksMode');
 
 export function createGame(room, skipPreparation = false) {
   const seed = room.mapSeed || room.rules.seed || crypto.randomInt(100000, 999999);
-  const terrain = generateTerrain(seed, room.mapTypeResolved || room.rules.mapType, room.players.length);
+  const terrain = room.rules.customMap ? customTerrain(room.rules.customMap, room.players.length) : generateTerrain(seed, room.mapTypeResolved || room.rules.mapType, room.players.length);
   const spawns = findSpawns(terrain, room.players.length);
   const activeTeamCount = Math.max(2, Math.min(room.rules.teamCount || 2, room.players.length));
   const teamMode = ['teams', 'teamHill'].includes(room.rules.gameMode);

@@ -1131,3 +1131,7 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 ## Operação Titã
 - Seis missões solo com regras fixas, desbloqueio sequencial e bônus únicos. Progresso na conta online ou no perfil do navegador local.
 - 457 testes passaram, testes de dois jogadores e pacote Windows, telas de campanha em 390px e desktop, preparação no iframe e disparo offline. Arena reiniciada sem conexões ativas e portal atualizado. Publicação itch.io pendente.
+
+## Editor de mapas
+- Desenho, suavização, 6 biomas, plataformas, desfazer, biblioteca local, JSON e código. Aplique antes de criar a sala. O servidor normaliza a largura e nivela as posições iniciais. Campanha e treino usam seus próprios terrenos.
+- 460 testes aprovados. Desktop/mobile em Chromium, exportação e reimportação, partida offline no iframe até turno 6, QA Windows e dois jogadores no túnel. Publicação itch.io pendente.
