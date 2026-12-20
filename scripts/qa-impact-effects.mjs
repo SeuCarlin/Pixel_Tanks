@@ -12,16 +12,7 @@ try {
   await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded' });
   await page.locator('#audioPromptSkip').click();
   if (await page.locator('#tutorialModal').isVisible()) await page.locator('#tutorialClose').click();
-  await page.locator('#createForm [name="nickname"]').fill('QA Impacto');
-  await page.locator('#createForm [name="maxPlayers"]').selectOption('2');
-  await page.locator('#createForm [name="botCount"]').selectOption('1');
-  await page.locator('#createForm [name="classesEnabled"]').evaluate((input) => { input.checked = false; });
-  await page.locator('#createForm button[type="submit"]').click();
-  await page.locator('#roomScreen.active').waitFor({ timeout: 10000 });
-  await page.locator('#arsenalButton').click();
-  for (const type of ['heavy', 'zeus', 'gravity']) await page.locator(`#arsenalCatalog [data-arsenal="${type}"]`).click();
-  await page.locator('#arsenalSave').click();
-  await page.locator('#startButton').click();
+  await page.keyboard.type('test');
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).phase === 'playing', null, { timeout: 30000 });
   await page.evaluate(async () => {
     const { Renderer } = await import('/renderer.js');
@@ -43,6 +34,9 @@ try {
     await page.waitForTimeout(360);
     await page.screenshot({ path: `${destination}/${kind}-desktop.png` });
   }
+  await page.click('#debugToggle');
+  await page.selectOption('#debugWeapon', 'heavy');
+  await page.click('#debugClose');
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(350);
   await page.evaluate(() => { window.__impactProbe = 'freeze:mobile'; });
@@ -51,7 +45,7 @@ try {
   await page.evaluate(() => { window.__impactProbe = null; });
   if (await page.locator('#rewardModal').isVisible()) await page.locator('#rewardChoices [data-reward]').first().click();
   await page.waitForFunction(() => { const state = JSON.parse(window.render_game_to_text()); return state.currentPlayerId === state.localPlayerId; }, null, { timeout: 35000 });
-  await page.locator('#weaponSelector [data-weapon="heavy"]').click();
+
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).fire.enabled, null, { timeout: 10000 });
   await page.locator('#fireButton').click();
   await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).shots.some((shot) => shot.weapon === 'heavy'), null, { timeout: 15000 });

@@ -6,7 +6,7 @@ import { applyArenaPulse, createGame, publicGame, sanitizeRules, tickRoom } from
 const room = { rules: sanitizeRules({ seed: 'storm-visual', mapType: 'platforms', enabledEvents: ['flood', 'lightning', 'gale'], powerupCount: 0 }), players: [{ id: 'one', nickname: 'One', color: '#57e389' }, { id: 'two', nickname: 'Two', color: '#ff7b72' }] };
 room.game = createGame(room); room.game.phase = 'playing'; room.game.turnNumber = 9;
 room.game.players.forEach((player) => { player.health = 1000; player.maxHealth = 1000; });
-const storm = applyArenaPulse(room);
+const storm = applyArenaPulse(room, { forcedType: 'flood' });
 assert.ok(['flood', 'lightning'].includes(storm.type));
 room.game.weather.startedAt = Date.now() - 3000;
 storm.executeAt = Date.now() + 1500;
@@ -40,10 +40,10 @@ try {
   await page.waitForTimeout(900);
   await page.locator('#scene').screenshot({ path: `output/web-game/climate-cycle/storm-${storm.type}.png` });
 
-  room.game.weatherSequence.readyAt = Date.now() - 1;
+  assert.equal(room.game.pendingArenaEvent, null);
+  // Gale is an independent arena event, not an automatic follow-up.
   room.game.lastBattleAnimationUntil = 0;
-  tickRoom(room);
-  const gale = structuredClone(room.game.events.at(-1));
+  const gale = applyArenaPulse(room, { forcedType: 'gale' });
   assert.equal(gale.type, 'gale');
   await page.evaluate(({ state, event }) => { window.qaRenderer.setGame(state); window.qaRenderer.playArenaEvent(event); }, { state: publicGame(room.game, 'one'), event: gale });
   await page.waitForTimeout(500);
@@ -58,7 +58,7 @@ try {
   await page.waitForTimeout(450);
   await page.locator('#scene').screenshot({ path: 'output/web-game/climate-cycle/storm-clearing.png' });
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ outcome: storm.type, chain: ['rain', storm.type, 'gale', 'clearing'], lakes: room.game.waterZones.length, errors }));
+  console.log(JSON.stringify({ outcome: storm.type, stages: ['rain', storm.type, 'gale', 'clearing'], lakes: room.game.waterZones.length, errors }));
 } finally {
   await browser.close();
 }

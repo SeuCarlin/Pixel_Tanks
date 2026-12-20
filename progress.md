@@ -1149,3 +1149,8 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 - Teste manual no treino e scripts/qa-visual-arena.mjs (servidor local na porta 3000): Leque de Cobre 1280x720, Núcleo de Plasma com toque 844x390 e Granada de Impulso 1024x768. Capturas em output/web-game/visual-arena; retrato pede rotação.
 - Liberado espaço ao lado do minimapa e separadas as mensagens de impacto, com nomes de objetos em português.
 - 466 testes passaram; qa-progression, qa-public-host, qa-itch e qa-host-package passaram. Celular simulado, não físico. Pacotes locais, sem publicação no itch.
+
+## Validação de jogabilidade e efeitos
+- Passaram qa-camera-control, qa-drive, qa-mobile-precision, qa-sky-ice-fire, qa-water-impact, qa-storm-visual, qa-impact-effects e qa-local-multiplayer. Capturas em output/web-game (validacao.png, controles.png, efeitos.png).
+- Impactos: usa partida de teste sem depender das cartas da conta; sondas de seis efeitos e disparo real de Obus Pesado. Clima: inundação e vendaval acionados separadamente, conforme a regra atual.
+- Pacote do itch servido via HTTP local, depois rede desligada: dois jogadores, turno 3, disparo e 130 efeitos de áudio iniciados no Chromium com toque simulado. Abrir diretamente por file:// não inicializou o pacote. Falta validar em aparelho físico.
