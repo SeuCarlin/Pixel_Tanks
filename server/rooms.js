@@ -62,7 +62,7 @@ function syncBotClasses(room) {
 }
 
 export class RoomManager {
-  constructor(options = {}) { this.rooms = new Map(); this.collectionFor = options.collectionFor; }
+  constructor(options = {}) { this.rooms = new Map(); this.collectionFor = options.collectionFor; this.onBroadcastEnd = options.onBroadcastEnd; }
   create(socket, payload = {}) {
     const stage = payload.campaign;
     if (stage != null) {
@@ -135,7 +135,7 @@ export class RoomManager {
         previous.roomCode = null;
         previous.close?.(4001, 'Sessão retomada');
       }
-      reconnect.socket = socket; reconnect.connected = true;
+      delete reconnect.disconnectedAt; reconnect.socket = socket; reconnect.connected = true;
       socket.roomCode = code; socket.spectatorId = reconnect.id; socket.isSpectator = true;
       return { room, spectator: reconnect };
     }
@@ -243,12 +243,34 @@ export class RoomManager {
     const mapTypeResolved = room.game?.terrain?.type || room.mapTypeResolved || room.rules.mapType;
     return { code: room.code, name: room.name, hostId: room.hostId, rules: { ...room.rules, mapType: mapTypeResolved, seed: room.mapSeed }, mapTypeResolved, mapSeed: room.mapSeed, scenarioRerolls: room.scenarioRerolls || 0, arenaWidth: room.game?.terrain?.arenaWidth || mapWidthForPlayers(room.players.length), players: room.players.map(({ socket, token, accountId, ...p }) => p), spectators: (room.spectators || []).map(({ socket, token, ...entry }) => entry), spectatorCount: (room.spectators || []).filter((entry) => entry.connected).length, phase: room.game?.phase || 'lobby' };
   }
+  liveRooms() {
+    return [...this.rooms.values()].filter(room =>
+      room.listed && room.game?.phase === 'playing' && room.players.some(p=>!p.isBot && p.connected)
+    ).slice(0,50).map(room => ({
+      code:room.code, name:room.name, map:room.mapTypeResolved,
+      mode:room.rules.variant || room.rules.gameMode,
+      round:room.game.roundNumber, limit:room.game.roundLimit,
+      alive:room.game.players.filter(p=>p.alive).length, count:room.game.players.length,
+      viewers:room.spectators.filter(s=>s.connected).length, paused:Boolean(room.game.paused)
+    }));
+  }
+  closeRoom(room) {
+    this.rooms.delete(room.code);
+    for (const {socket} of room.spectators || []) {
+      if (!socket) continue;
+      socket.roomCode = socket.spectatorId = null;
+      socket.isSpectator = false;
+      this.onBroadcastEnd?.(socket);
+    }
+  }
   openRooms() {
     return [...this.rooms.values()].filter(r => r.listed && !r.game && r.players.length < r.rules.maxPlayers && r.players.some(p => !p.isBot && p.connected))
       .slice(0, 50).map(r => ({ code: r.code, name: r.name, count: r.players.length, capacity: r.rules.maxPlayers, map: r.mapTypeResolved }));
   }
   expireSeats(room, now = Date.now()) {
-    let changed = false;
+    const viewers = room.spectators?.length || 0;
+    if (viewers) room.spectators = room.spectators.filter(s => s.connected || now-s.disconnectedAt<60000);
+    let changed = viewers !== (room.spectators?.length || 0);
     for (const player of [...room.players]) {
       if (player.disconnectedAt == null || now - player.disconnectedAt < 60000) continue;
       this.disconnect({ roomCode: room.code, playerId: player.id }, true);
@@ -258,7 +280,7 @@ export class RoomManager {
   }
   disconnect(socket, permanent = false) {
     const room = this.rooms.get(socket.roomCode); if (!room) return null;
-    if (socket.isSpectator) { const spectator = (room.spectators || []).find((entry) => entry.id === socket.spectatorId); if (spectator?.socket === socket) { spectator.connected = false; spectator.socket = null; } return room; }
+    if (socket.isSpectator) { const spectator = (room.spectators || []).find((entry) => entry.id === socket.spectatorId); if (spectator?.socket === socket) { spectator.connected = false; spectator.socket = null; spectator.disconnectedAt = Date.now(); } return room; }
     const player = room.players.find((p) => p.id === socket.playerId);
     if (!player || (player.socket && player.socket !== socket)) return null;
     player.connected = false; player.socket = null;
@@ -277,13 +299,13 @@ export class RoomManager {
       if (gamePlayer) { gamePlayer.isBot = true; gamePlayer.connected = true; }
       const humans = room.players.filter((p) => !p.isBot && p.connected);
       if (room.hostId === player.id) room.hostId = (humans[0] || room.players.find(p => !p.isBot))?.id;
-      if (room.players.every(p => p.isBot)) this.rooms.delete(room.code);
+      if (room.players.every(p => p.isBot)) this.closeRoom(room);
     }
     if (!room.game) {
       room.players = room.players.filter((p) => p.id !== socket.playerId);
       if (room.players.length) { syncTeamAppearance(room); syncBotClasses(room); }
       const humans = room.players.filter((p) => !p.isBot);
-      if (!humans.length) this.rooms.delete(room.code);
+      if (!humans.length) this.closeRoom(room);
       else if (room.hostId === socket.playerId) room.hostId = humans[0].id;
     }
     return room;

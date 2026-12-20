@@ -13,5 +13,18 @@ try{
   const second=wait(sockets[1],'ROOM_STATE');sockets[1].send(JSON.stringify({type:'JOIN_ROOM',payload:{nickname:'Teste rede 2',code:room.code}}));
   assert.equal((await second).players.length,2);
   const pong=wait(sockets[1],'PONG');sockets[1].send(JSON.stringify({type:'PING'}));await pong;
-  console.log('Public HTTPS, login endpoint, two WebSocket players and four starter classes verified.');
+  const viewer = new WebSocket(origin.replace(/^http/,'ws'));
+  sockets.push(viewer);
+  await wait(viewer,'WELCOME');
+  const watched = wait(viewer,'ROOM_STATE');
+  viewer.send(JSON.stringify({type:'WATCH_ROOM',payload:{code:room.code,nickname:'Visitante QA'}}));
+  assert.equal((await watched).spectatorCount,1);
+  const blocked = wait(viewer,'ERROR');
+  viewer.send(JSON.stringify({type:'PASS_TURN'}));
+  assert.match((await blocked).message,/Espectadores/);
+  const ended = wait(viewer,'BROADCAST_END');
+  for (const socket of sockets.slice(0,2)) socket.send(JSON.stringify({type:'LEAVE_ROOM'}));
+  await ended;
+  assert.equal((await (await fetch(origin+'/api/live')).json()).some(match=>match.code===room.code),false);
+  console.log('HTTPS, login, two players, spectator permissions and broadcast shutdown verified.');
 }finally{for(const socket of sockets)socket.close();}

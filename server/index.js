@@ -51,6 +51,7 @@ app.post('/api/account/unlock', (req, res) => {
 app.use((req, res, next) => { if (/\.(?:html|js|css)$/.test(req.path) || req.path === '/') res.set('Cache-Control', 'no-cache, max-age=0, must-revalidate'); next(); });
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared')));
 app.use(express.static(path.join(__dirname, '..', 'client')));
+app.get('/api/live', (_req,res) => res.set('Cache-Control','no-store').json(rooms.liveRooms()));
 app.get('/api/rooms', (_req, res) => res.set('Cache-Control', 'no-store').json(rooms.openRooms()));
 app.get('/invite-qr', (req, res) => {
   const link = req.query.link;
@@ -80,7 +81,7 @@ const server = app.listen(port, '0.0.0.0', () => {
 });
 
 const wss = new WebSocketServer({ server, maxPayload: 65536 });
-const rooms = new RoomManager({ collectionFor: id => progressionState(accounts.data.accounts.find(account => account.id === id)) });
+const rooms = new RoomManager({ onBroadcastEnd: socket => send(socket, 'BROADCAST_END', {}), collectionFor: id => progressionState(accounts.data.accounts.find(account => account.id === id)) });
 const send = (ws, type, payload = {}) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ type, payload: type === SERVER.WELCOME ? { ...payload, protocolVersion: PROTOCOL_VERSION } : payload }));
 function audience(room) { return [...room.players, ...(room.spectators || [])]; }
 function broadcast(room, type, payload) { for (const member of audience(room)) if (member.socket) send(member.socket, type, payload); }
@@ -98,7 +99,10 @@ function sync(room) {
   }
   broadcast(room, SERVER.ROOM_STATE, rooms.publicRoom(room));
   if (room.game) for (const player of room.players) if (player.socket) send(player.socket, SERVER.GAME_STATE, publicGame(room.game, player.id));
-  if (room.game) for (const spectator of room.spectators || []) if (spectator.socket) send(spectator.socket, SERVER.GAME_STATE, publicGame(room.game, null));
+  if (room.game && room.spectators?.some(s=>s.socket)) {
+    const view = publicGame(room.game, null);
+    for (const spectator of room.spectators) if (spectator.socket) send(spectator.socket, SERVER.GAME_STATE, view);
+  }
 }
 function broadcastShot(room, shot) {
   room.telemetry?.shot(shot);
@@ -127,6 +131,8 @@ wss.on('connection', (ws) => {
       if (type === CLIENT.WATCH_ROOM) { const result = rooms.watch(ws, payload); send(ws, SERVER.WELCOME, { spectatorId: result.spectator.id, token: result.spectator.token, spectator: true }); sync(result.room); return; }
       if (type === CLIENT.PING) { send(ws, SERVER.PONG, { at: Date.now() }); return; }
       room = rooms.rooms.get(ws.roomCode); if (!room) throw new Error('Entre em uma sala primeiro.');
+      if (ws.isSpectator && ![CLIENT.CHAT, CLIENT.LEAVE_ROOM].includes(type))
+        throw new Error('Espectadores podem assistir e conversar, mas não controlar a partida.');
       if (type === CLIENT.LINK_ACCOUNT) {
         const accountId = accountIdFor(payload.accountToken);
         const player = room.players.find((entry) => entry.id === ws.playerId && !entry.isBot);

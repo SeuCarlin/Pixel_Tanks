@@ -799,3 +799,18 @@ body.player-turn .canvas-wrap{box-shadow:inset 0 0 0 3px #b7ec58, inset 0 0 42px
 #dailyTrack progress{accent-color:#caff31;width:100%;height:10px}
 #dailyTrack span{text-align:right;color:#a8cbde}
 @media(max-width:520px){#flagChoices{grid-template-columns:repeat(2,1fr)}}
+
+#findLive{color:#74ffe2;border-color:#388a85}
+#joinForm [aria-pressed=true]{background:#1b3f46;border-color:#74ffe2}
+#openRooms button.live-match{display:grid;gap:5px;border-left:3px solid #54fadb;background:linear-gradient(105deg,#133543,#0e1d30);color:#ecf7ff;line-height:1.4;font-size:13px}
+#openRooms .live-match b{color:#74ffe2;overflow-wrap:anywhere}
+#openRooms .live-match small{color:#b9d3e9;font-size:12px}
+#openRooms button.live-match:hover{border-color:#74ffe2}
+#stopWatching:not([hidden]){position:fixed;right:16px;bottom:16px;z-index:20;background:#0b2234}
+
+body.spectating #destructionCard{display:none}
+@media(max-width:560px){
+  .brandbar .header-actions{min-width:0;overflow-x:auto;justify-content:flex-start}
+  .brandbar .header-actions button{flex-shrink:0}
+  #openRooms:not([hidden]){max-height:34dvh}
+}

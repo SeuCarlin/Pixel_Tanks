@@ -99,7 +99,7 @@ window.render_game_to_text = () => JSON.stringify({
   survival: game?.survival ? { lavaLevel: game.lavaLevel, nextLevel: game.survival.nextLevel, lastRise: game.survival.lastRise } : null,
   hill: game?.hill ? { x: game.hill.x, radius: game.hill.radius, contested: game.hill.contested, teamScores: game.hill.teamScores, lastCaptureTeam: game.hill.lastCaptureTeam } : null,
   currentPlayerId: game?.players?.[game.turnIndex]?.id || null,
-  localPlayerId: playerId,
+  localPlayerId: playerId, spectatorMode, viewers:room?.spectatorCount || 0,
   aim: { angle: Number($('#angle').value), power: Number($('#power').value), direction: aimDirection, assistedTargetId: aimAssistTargetId, estimatedError: aimAssistEstimate, vectorTarget: renderer.hasAwaitingVerticalShot() ? renderer.verticalTargetForActivation() : null },
   tankAim: [...renderer.visualPlayers.values()].map((player) => ({ id: player.id, angle: player.aimAngle ?? 0, direction: player.aimDirection ?? player.facing, renderedRadians: player.renderBarrelAngle ?? null })),
   movement: game ? (() => { const player = game.players.find((entry) => entry.id === playerId); return player ? { swimming: Boolean(player.swimming), swimDepth: player.swimDepth || 0, ceilingAttached: Boolean(player.ceilingClinging || player.surfaceClinging?.side === 'bottom'), ceilingReleaseArmed: Date.now() - (player.lastCeilingDownAt || 0) < 700, joystickDirection: moveStickDirection } : null; })() : null,
@@ -414,14 +414,41 @@ $('#debugApplyBot').onclick = () => { send(CLIENT.DEBUG_ACTION, { action: 'bot',
 $('#debugRefill').onclick = () => { send(CLIENT.DEBUG_ACTION, { action: 'refill' }); audio.ui('confirm'); toast('VIDA, COMBUSTÍVEL E MUNIÇÃO RECARREGADOS'); };
 $('#debugReset').onclick = () => { send(CLIENT.DEBUG_ACTION, { action: 'reset' }); $('#debugPanel').hidden = true; audio.ui('confirm'); };
 $('#createForm').onsubmit = (e) => { e.preventDefault(); syncBotCapacity(); const form = new FormData(e.target); const v = Object.fromEntries(form); localStorage.setItem('tankNickname', v.nickname.trim()); send(CLIENT.CREATE_ROOM, { nickname: v.nickname, roomName: v.roomName, customMap: editor.selected(), listed: Boolean(v.listed), accountToken: accountUI.token(), rules: { ...v, mines: Boolean(v.mines), classesEnabled: Boolean(v.classesEnabled), friendlyFire: ['boss','coop', 'teams', 'teamHill'].includes(v.gameMode) && Boolean(v.friendlyFire), enabledEvents: form.getAll('enabledEvents'), enabledPowerups: form.getAll('enabledPowerups') } }); };
-$('#findRooms').onclick = async () => {
+const liveModes = {ffa:'Cada um por si',teams:'Equipes',coop:'Cooperativo',boss:'Titã',chaos:'Caos',
+  hill:'Rei da colina',teamHill:'Domínio',survival:'Sobrevivência'};
+let listingRequest;
+$('#findRooms').onclick = () => browseRooms(false);
+$('#findLive').onclick = () => browseRooms(true);
+async function browseRooms(live) {
+  listingRequest?.abort();
+  const request = listingRequest = new AbortController();
+  const timer = setTimeout(()=>request.abort(),8000);
+  $('#findRooms').setAttribute('aria-pressed',String(!live));
+  $('#findLive').setAttribute('aria-pressed',String(live));
   const list = $('#openRooms');
   list.hidden = false;
   list.textContent = 'Procurando salas…';
   try {
-    const response = await fetch('/api/rooms', { cache: 'no-store' });
+    const response = await fetch(live ? '/api/live' : '/api/rooms', {cache:'no-store',signal:request.signal});
     if (!response.ok) throw new Error();
     const rooms = await response.json();
+    if (request !== listingRequest) return;
+    if (live) {
+      list.textContent = rooms.length ? 'Escolha uma partida para assistir sem ocupar uma vaga.' : 'Nenhuma transmissão agora. Salas públicas aparecem aqui quando o combate começa.';
+      for (const match of rooms) {
+        const button = document.createElement('button');
+        button.type='button'; button.className='live-match';
+        const name=document.createElement('b'), details=document.createElement('span'), stats=document.createElement('small');
+        name.textContent = (match.paused ? 'Ⅱ PAUSA' : '◉ AO VIVO')+' • '+match.name;
+        details.textContent = liveModes[match.mode]+' · '+(BIOMES[match.map]?.name || 'Arena');
+        stats.textContent = 'Rodada '+match.round+'/'+match.limit+' · '+match.alive+'/'+match.count+' vivos · '+match.viewers+' assistindo';
+        button.append(name,details,stats);
+        button.onclick=()=>send(CLIENT.WATCH_ROOM,{code:match.code,nickname:$('#joinForm [name=nickname]').value.trim()});
+        list.append(button);
+      }
+      list.scrollIntoView({block:'nearest'});
+      return;
+    }
     list.textContent = rooms.length ? 'Escolha uma sala e informe seu codinome.' : 'Nenhuma sala aberta. Crie uma ou use um convite.';
     for (const entry of rooms) {
       const button = document.createElement('button');
@@ -434,8 +461,9 @@ $('#findRooms').onclick = async () => {
       };
       list.append(button);
     }
-  } catch { list.textContent = 'Servidor indisponível. Tente de novo.'; }
-};
+  } catch { if(request === listingRequest) list.textContent = 'Servidor indisponível. Tente de novo.'; }
+  finally { clearTimeout(timer); }
+}
 $('#joinForm').onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.code = v.code.trim().toUpperCase(); v.accountToken = accountUI.token(); localStorage.setItem('tankNickname', v.nickname.trim()); send(CLIENT.JOIN_ROOM, v); };
 $('#watchButton').onclick = () => { const v = Object.fromEntries(new FormData($('#joinForm'))); if (!v.code) { toast('Informe o código da sala.'); return; } send(CLIENT.WATCH_ROOM, v); };
 const savedNickname = localStorage.getItem('tankNickname');
@@ -621,7 +649,23 @@ $('#restartButton').onclick = () => { if (room?.rules?.debugMode) { send(CLIENT.
 $('#pauseGameButton').onclick = () => { send(CLIENT.SET_SOLO_CONTROL, { action: 'pause', paused: !game?.paused }); audio.ui('confirm'); };
 $('#resumeGameButton').onclick = () => { send(CLIENT.SET_SOLO_CONTROL, { action: 'pause', paused: false }); audio.ui('confirm'); };
 $('#botSpeedButton').onclick = () => { const speeds = [1, 2, 4]; const next = speeds[(speeds.indexOf(game?.botSpeed || 1) + 1) % speeds.length]; send(CLIENT.SET_SOLO_CONTROL, { action: 'botSpeed', speed: next }); audio.ui('select'); toast(`TURNOS DOS BOTS ×${next}`); };
-$('#leaveButton').onclick = () => { const wasSpectator = spectatorMode; const wasCampaign = game?.campaign; send(CLIENT.LEAVE_ROOM); room = null; game = null; playerId = null; spectatorMode = false; document.body.classList.remove('spectating'); sessionStorage.removeItem('tankToken'); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankSpectatorToken'); sessionStorage.removeItem('tankRoomCode'); $('#chatMessages').innerHTML = ''; screen('homeScreen'); toast(wasCampaign ? 'Missão encerrada.' : wasSpectator ? 'Você saiu da transmissão.' : 'Você saiu da partida. Um bot assumiu seu tanque.'); };
+$('#stopWatching').onclick = () => $('#leaveButton').click();
+net.on('BROADCAST_END', () => {
+  if (!spectatorMode) return;
+  leaveArena(false);
+  toast('Transmissão encerrada. Todos os jogadores saíram.');
+});
+$('#leaveButton').onclick = () => leaveArena(true);
+function leaveArena(notifyServer) {
+  $('#arsenalModal').hidden = $('#rouletteModal').hidden = $('#spectatorBadge').hidden = true;
+  chatHistory.length=0;
+  const wasSpectator = spectatorMode; const wasCampaign = game?.campaign; if (notifyServer) send(CLIENT.LEAVE_ROOM); room = null; game = null; playerId = null; spectatorMode = false; document.body.classList.remove('spectating'); sessionStorage.removeItem('tankToken'); sessionStorage.removeItem('tankPlayerId'); sessionStorage.removeItem('tankSpectatorToken'); sessionStorage.removeItem('tankRoomCode'); $('#chatMessages').innerHTML = ''; screen('homeScreen');
+  if (wasSpectator && !net.worker) {
+    $('[data-tab="join"]').click();
+    browseRooms(true);
+  }
+  if (notifyServer) toast(wasSpectator ? 'Você saiu da transmissão.' : wasCampaign ? 'Missão encerrada.' : 'Você saiu da partida. Um bot assumiu seu tanque.');
+}
 $('#chatForm').onsubmit = (event) => { event.preventDefault(); const input = $('#chatInput'); const text = input.value.trim(); if (text) send(CLIENT.CHAT, { text }); input.value = ''; input.blur(); $('#chatPanel').classList.remove('open'); };
 async function copyRoomText(value, field = null) {
   try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(value); return true; } } catch { /* HTTP local pode bloquear a API moderna. */ }
@@ -1045,7 +1089,13 @@ function toggleCameraFollow() {
 }
 $('#cameraFollow').onclick=toggleCameraFollow;
 $('#zoomOut').onclick = () => renderer.adjustZoom(-.16); $('#zoomIn').onclick = () => renderer.adjustZoom(.16); $('#zoomFit').onclick = () => { renderer.fitWorld(); toast('Mapa completo'); };
-$('#locatePlayer').onclick = () => { if (renderer.focusOwnPlayer()) { audio.ui('select'); toast('Seu tanque está no centro da tela.'); } else toast('Seu tanque não está disponível.'); };
+$('#locatePlayer').onclick = () => {
+  if (spectatorMode) {
+    if (!renderer.focusPlayer(game?.players[game.turnIndex]?.id)) toast('Tanque indisponível para foco.');
+    else audio.ui('select');
+    return;
+  }
+  if (renderer.focusOwnPlayer()) { audio.ui('select'); toast('Seu tanque está no centro da tela.'); } else toast('Seu tanque não está disponível.'); };
 $('#inventoryBar').addEventListener('click', (event) => { const button = event.target.closest('[data-powerup]'); if (!button || !game || game.players[game.turnIndex]?.id !== playerId) return; const me = game.players.find((player) => player.id === playerId); if (me?.powerupBlockedTurns > 0) { toast('PANE ELÉTRICA • powerups bloqueados neste turno'); return; } send(button.dataset.powerup === 'buoy' ? CLIENT.USE_POWERUP : CLIENT.SELECT_POWERUP, { type: button.dataset.powerup }); audio.ui('select'); if (button.dataset.powerup === 'buoy') toast('BOIA ATIVADA • flutuação sem gasto de combustível'); });
 let arsenalViewedIndex = 0;
 const arsenalButtons = () => [...document.querySelectorAll('#weaponSelector .weapon')];
@@ -1501,6 +1551,13 @@ function renderRoom() {
   $('#startButton').innerHTML = me?.ready ? 'CANCELAR PRONTO <b>↶</b>' : 'MARCAR PRONTO <b>✓</b>';
   if ($('#startButton').disabled || me?.ready) $('#startButton').classList.remove('prep-beacon');
   $('#waitingMessage').hidden = false; $('#waitingMessage').textContent = spectatorMode ? `◉ ASSISTINDO · ${room.spectatorCount || 1} ESPECTADOR(ES)` : me?.ready ? `AGUARDANDO OS DEMAIS · ${readyCount}/${room.players.length} PRONTOS` : !me?.arsenalSelected || room.rules.classesEnabled && !me?.classSelected ? 'Escolha e confirme classe e arsenal para marcar Pronto.' : room.players.length < 2 ? 'Aguardando outro jogador ou bot.' : 'Tudo preparado. Marque Pronto para iniciar.';
+  const locate = $('#locatePlayer');
+  locate.textContent = spectatorMode ? 'TURNO ◎' : 'VOCÊ ◎';
+  locate.title = spectatorMode ? 'Centralizar no tanque do turno' : 'Centralizar no meu tanque';
+  locate.setAttribute('aria-label',locate.title);
+  $('#leaveButton').title = spectatorMode ? 'Sair da transmissão' : 'Voltar ao saguão e ser substituído por um bot';
+  $('#stopWatching').hidden = !spectatorMode;
+  $('#spectatorBadge').textContent = '◉ ASSISTINDO • ' + (room.spectatorCount || 0);
   $('#restartButton').hidden = !host || room.phase === 'lobby'; $('#spectatorBadge').hidden = !spectatorMode;
 }
 
@@ -1684,7 +1741,7 @@ function renderHud() {
   else { const me = game.players.find((entry) => entry.id === playerId); if (me) { $('#debugClass').value = me.classType || 'armored'; $('#debugElementRow').hidden = me.classType !== 'elementalist'; $('#debugElement').value = me.elementalCurrent || ''; const available = ['standard', ...(me.arsenal || [])]; if (available.some((type) => ![...$('#debugWeapon').options].some((option) => option.value === type)) || [...$('#debugWeapon').options].some((option) => !available.includes(option.value))) $('#debugWeapon').innerHTML = `<option value="standard">TIRO PADRÃO</option>${debugOptions(ARSENAL_DEFS, me.arsenal || [])}`; $('#debugWeapon').value = available.includes(selectedWeapon) ? selectedWeapon : 'standard'; } }
   const cursorOwnTurn = game.phase === 'playing' && game.players[game.turnIndex]?.id === playerId && game.players[game.turnIndex]?.alive && !spectatorMode; document.body.classList.toggle('player-turn', cursorOwnTurn); document.body.classList.toggle('cursor-move', ['blink', 'jump', 'spider', 'armoredDash'].includes(selectedWeapon)); document.body.classList.toggle('cursor-attack', cursorOwnTurn && !['blink', 'jump', 'spider', 'armoredDash'].includes(selectedWeapon));
   const soloBots = !spectatorMode && game.players.filter((player) => !player.isBot).length === 1 && game.players.some((player) => player.isBot); $('#soloControls').hidden = !soloBots; $('#pauseGameButton').textContent = game.paused ? '▶' : 'Ⅱ'; $('#pauseGameButton').title = game.paused ? 'Continuar partida' : 'Pausar partida'; $('#botSpeedButton').textContent = `BOT ×${game.botSpeed || 1}`; $('#pauseOverlay').hidden = !game.paused; document.body.classList.toggle('game-paused', Boolean(game.paused));
-  const ownTurn = game.phase === 'playing' && game.players[game.turnIndex]?.id === playerId && game.players[game.turnIndex]?.alive && !spectatorMode; $('.turn-card').classList.toggle('my-turn', ownTurn); $('#turnLabel').textContent = ownTurn ? '● SEU TURNO' : 'TURNO ATUAL'; $('#ownTurnNotice').hidden = !ownTurn; $('#locatePlayer').disabled = !game.players.some((entry) => entry.id === playerId && entry.alive);
+  const ownTurn = game.phase === 'playing' && game.players[game.turnIndex]?.id === playerId && game.players[game.turnIndex]?.alive && !spectatorMode; $('.turn-card').classList.toggle('my-turn', ownTurn); $('#turnLabel').textContent = ownTurn ? '● SEU TURNO' : 'TURNO ATUAL'; $('#ownTurnNotice').hidden = !ownTurn; $('#locatePlayer').disabled = spectatorMode ? !game.players[game.turnIndex]?.alive || Boolean(game.players[game.turnIndex]?.hidden) : !game.players.some((entry) => entry.id === playerId && entry.alive);
   const active = game.players[game.turnIndex]; const mine = game.phase === 'playing' && !game.paused && !game.shotEndsAt && !(game.arenaWarningUntil > gameNow()) && active?.id === playerId; $('#aimLockButton').disabled = !mine; $('#aimAssistButton').disabled = !mine || mobileAimLocked; $('#mobileAimReadout').disabled = !mine || mobileAimLocked;
   $('#turnTimer').hidden = game.phase !== 'playing';
   $('#power').max=String(aimPowerLimit());
@@ -1779,8 +1836,9 @@ function renderResult() {
   $('#resultSummary').innerHTML = `<span><small>DECISÃO</small><b>${reasonLabels[game.endReason] || 'FIM DE COMBATE'}</b></span><span><small>MVP</small><b>${escapeHtml(top?.nickname || '—')}</b></span><span><small>RODADAS</small><b>${game.roundNumber || 1}/${game.roundLimit}</b></span>`;
   $('#ranking').innerHTML = `<div class="rank-head"><span>POS.</span><span>COMANDANTE</span><span>PLACAR</span><span>COMBATE</span></div>${ranked.map((p, i) => `<div class="rank-row${p.id === game.winner ? ' winner' : ''}" style="--rank-color:${p.color}"><b>#${i + 1}</b><span><i style="background:${p.color}"></i>${escapeHtml(p.nickname)}<small>${p.alive ? `${p.health} HP` : 'ELIMINADO'}</small></span><strong>${p.finalScore}</strong><span>${p.eliminations || 0} KOs • ${p.stats?.damage || 0} DANO • ${p.stats?.destruction || 0} DEST.</span></div>`).join('')}`;
   $('#matchRecords').innerHTML = renderMatchRecords(game.matchAwards, playerId, game.players);
+  $('#accountSaveNote').hidden = spectatorMode;
   $('#accountSaveNote').textContent = game.freePlay || game.variant === 'chaos' ? 'Partida livre • sem XP ou Battle Dots.' : game.debugMode || game.training ? 'O modo de teste e o tutorial exibem medalhas, mas não alteram o perfil.' : accountUI.token() ? 'Seus números e medalhas foram salvos no perfil deste servidor.' : 'Você jogou como visitante. Crie uma conta agora para guardar este resultado.';
-  $('#accountSaveNote').onclick = !accountUI.token() ? () => accountUI.show() : null;
+  $('#accountSaveNote').onclick = !spectatorMode && !accountUI.token() ? () => accountUI.show() : null;
   $('#rematchButton').hidden = playerId !== room.hostId && !(room.rules.localPlayers > 1);
 }
 

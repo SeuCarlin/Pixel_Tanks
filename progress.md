@@ -1139,3 +1139,7 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 ## Garagem, diárias e arsenal
 - Três missões rotativas com bônus por perfil, reinício UTC−3, bandeiras por navegador e duas cartas (Leque de Cobre / Granada de Impulso).
 - 464 testes passaram. Validados pacote Windows, partida offline com garagem, fluxo de conta online, portal atualizado e dois jogadores públicos. Pendente upload do itch.io.
+
+## Transmissões públicas
+- Entrar → Assistir ao vivo lista apenas partidas públicas em combate. Espectador pode conversar e focar o tanque do turno. Encerramento e expiração de espectadores tratados no servidor.
+- 466 testes aprovados, QA com jogador, convidado e espectador mobile, retomada, foco, saída e permissões no servidor público. Pacotes Windows e itch.io validados. Upload itch.io pendente.

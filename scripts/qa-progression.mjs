@@ -62,6 +62,28 @@ try{
     await p.locator('#arsenalSave').click();await p.locator('#startButton').click();
   }
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing',null,{timeout:60000});
+  const viewer=await browser.newPage({viewport:{width:390,height:844}});
+  viewer.on('pageerror',e=>errors.push(e.message));
+  await viewer.addInitScript(()=>localStorage.setItem('tankTutorialSeen','1'));
+  await viewer.goto(url);await viewer.click('#audioPromptSkip');
+  await viewer.click('[data-tab="join"]');await viewer.click('#findLive');
+  await viewer.waitForSelector('.live-match');
+  await viewer.screenshot({path:output+'/live-list.png'});
+  await viewer.click('.live-match');
+  await viewer.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing');
+  assert.equal(await viewer.evaluate(()=>JSON.parse(window.render_game_to_text()).players.length),2);
+  assert.equal((await (await fetch(url+'/api/live')).json())[0].viewers,1);
+  assert.equal(await viewer.evaluate(()=>JSON.parse(window.render_game_to_text()).spectatorMode),true);
+  await viewer.click('#locatePlayer');
+  assert.match(await viewer.innerText('#locatePlayer'),/TURNO/);
+  await viewer.waitForFunction(()=>{const state=JSON.parse(window.render_game_to_text());return state.currentPlayerId===state.camera.focusedPlayerId;});
+  await viewer.screenshot({path:output+'/watching.png'});
+  await viewer.reload();
+  if(await viewer.locator('#audioPromptSkip').isVisible()) await viewer.click('#audioPromptSkip');
+  await viewer.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing');
+  await viewer.click('#leaveButton');
+  await viewer.waitForSelector('#findLive');
+  await viewer.close();
   const seat=await guest.evaluate(()=>JSON.parse(window.render_game_to_text()).localPlayerId);
   await guest.reload(); if (await guest.locator('#audioPromptSkip').isVisible()) await guest.locator('#audioPromptSkip').click();
   await guest.waitForFunction(()=>JSON.parse(window.render_game_to_text()).phase==='playing');

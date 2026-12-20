@@ -57,7 +57,7 @@
         </div>
         <form id="createForm" class="form active">
           <label>SEU CODINOME<input name="nickname" maxlength="18" placeholder="Ex: Comandante" required></label>
-          <label class="room-listing"><input type="checkbox" name="listed"> LISTAR SALA NESTE SERVIDOR</label>
+          <label class="room-listing"><input type="checkbox" name="listed"> LISTAR SALA E PERMITIR ASSISTIR AO VIVO</label>
           <label>NOME DA SALA<input name="roomName" maxlength="18" placeholder="Arena do caos"></label>
           <div class="grid-2 home-basics">
             <label>JOGADORES<select name="maxPlayers"><option>2</option><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
@@ -94,6 +94,7 @@
         </form>
         <form id="joinForm" class="form">
           <button type="button" class="secondary" id="findRooms">BUSCAR SALAS ABERTAS</button>
+          <button type="button" class="secondary" id="findLive">◉ ASSISTIR AO VIVO</button>
           <div id="openRooms" aria-live="polite" hidden></div>
           <p id="inviteNotice" class="invite-notice" hidden>CONVITE RECEBIDO <b id="inviteRoomCode"></b><span>Escolha seu codinome para entrar direto nesta sala.</span></p>
           <label>SEU CODINOME<input name="nickname" maxlength="18" placeholder="Ex: Comandante" required></label>
@@ -105,6 +106,7 @@
     </section>
 
     <section id="roomScreen" class="screen room">
+      <button class="secondary" id="stopWatching" hidden>SAIR DA TRANSMISSÃO</button>
       <div class="room-head">
         <p class="eyebrow">SAGUÃO DE BATALHA</p><h2 id="roomName">Arena</h2>
         <p id="lobbyIntro" class="lobby-intro">Escolha sua classe e três cartas de arsenal. Quando todos estiverem prontos, o sorteio começa com 10 segundos de contagem.</p>

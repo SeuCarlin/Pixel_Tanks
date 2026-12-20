@@ -6,6 +6,8 @@ Você pode jogar no navegador, sem conta, no modo local. Para jogar pela interne
 
 Para jogar no servidor do SeuCarlin, clique em **ONLINE • LOGIN E CARTAS → ENTRAR NA ARENA**. Em **ENTRAR**, busque salas abertas ou crie uma sala. Se a arena estiver indisponível, você pode jogar localmente ou usar outro servidor.
 
+**Para assistir:** no servidor, escolha **ENTRAR → ASSISTIR AO VIVO** e selecione uma batalha pública. Toque no retrato de um tanque para segui-lo ou em **TURNO** para centralizar no jogador ativo. Para aparecer na lista, marque **Listar sala e permitir assistir ao vivo** ao criar a sala. Salas não listadas ainda permitem espectadores com o código.
+
 **Para jogar em outro servidor:**
 
 1. Abra o link de convite ou escaneie o QR da sala. Você também pode usar o endereço HTTPS do anfitrião.
