@@ -1123,3 +1123,7 @@ Original prompt: crie esse jogo de acordo com o plano; analise o plano e continu
 - Salas listadas por opção, convites QR, retomada de vaga por 60s e suporte opcional a domínio fixo. A edição itch aceita links completos e mantém progresso próprio.
 - Titã, Caos, especializações, interações elementais, IA e replay tático do último disparo visível.
 - Validação: 455 testes, qa-progression em dois navegadores, qa-public-host no túnel temporário, qa-host-package Windows e qa-itch no iframe offline. Modos e canvas verificados no Chromium. Túnel nomeado não testado sem domínio/token. Publicação itch separada.
+
+## Portal da arena oficial
+- Atalhos do autor, verificação HTTPS da instância e registro arena-live separado. A edição itch permite conectar com um clique ou usar convite.
+- 455 testes, QA Windows e iframe offline, verificação real Chromium mobile e dois WebSockets públicos. Pendente upload do ZIP no itch.io.

@@ -60,7 +60,9 @@ app.get('/invite-qr', (req, res) => {
   qr.make();
   res.type('svg').send(qr.createSvgTag(5, 20));
 });
-app.get('/health', (_req, res) => res.json({ ok: true, protocolVersion: PROTOCOL_VERSION }));
+app.get('/health', (_req, res) => res.set({
+  'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'
+}).json({ ok: true, protocolVersion: PROTOCOL_VERSION, instance: process.env.TANKDOTS_INSTANCE }));
 const port = Number(process.env.PORT) || 3000;
 let configuredPublicUrl = null;
 try { configuredPublicUrl = publicOrigin(process.env.TANKDOTS_PUBLIC_URL || JSON.parse(readFileSync(path.join(__dirname, '..', 'host-config.json'), 'utf8')).publicUrl); } catch { configuredPublicUrl = publicOrigin(process.env.TANKDOTS_PUBLIC_URL); }

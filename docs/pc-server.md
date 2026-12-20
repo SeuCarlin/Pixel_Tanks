@@ -40,3 +40,9 @@ O pacote não incorpora links temporários. Cole o convite completo em Online ou
 ## Validação
 
 `node scripts/qa-progression.mjs` usa dados isolados e dois navegadores para validar login, compra, seleção de carta liberada, bloqueio de classe não adquirida, partida online e entrega de XP/Dots. Não altera os dados reais do servidor.
+
+## Arena oficial (apenas o autor)
+
+Use INICIAR_ARENA_OFICIAL.bat na pasta de desenvolvimento com Git autenticado para escrita em SeuCarlin/Pixel_Tanks. O iniciador verifica o servidor pelo túnel, depois publica apenas a URL e um identificador aleatório de inicialização em uma branch separada (arena-live). O [portal estável](https://github.com/SeuCarlin/Pixel_Tanks/tree/arena-live) mostra o último endereço, não o estado atual. A propagação pode levar alguns instantes. A edição itch consulta esse registro ao abrir Online e testa a instância antes de habilitar a entrada. A troca de endereço exige novo login, não nova conta.
+
+O processo deve continuar ativo; o atalho ENCERRAR_ARENA_OFICIAL.bat interrompe o túnel oficial desta pasta e encerra as partidas em andamento. Para relançar, feche a instância anterior antes de abrir o iniciador. Nenhum desses atalhos vai no ZIP de terceiros. O registro não substitui um domínio permanente nem garante disponibilidade.

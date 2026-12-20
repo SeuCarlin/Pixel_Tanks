@@ -4,6 +4,10 @@
 
 Você pode jogar no navegador, sem conta, no modo local. Para jogar pela internet, todos precisam acessar o mesmo servidor.
 
+Para jogar no servidor do SeuCarlin, clique em **ONLINE • LOGIN E CARTAS → ENTRAR NA ARENA**. Em **ENTRAR**, busque salas abertas ou crie uma sala. Se a arena estiver indisponível, você pode jogar localmente ou usar outro servidor.
+
+**Para jogar em outro servidor:**
+
 1. Abra o link de convite ou escaneie o QR da sala. Você também pode usar o endereço HTTPS do anfitrião.
 2. No jogo do itch.io, clique em **ONLINE • LOGIN E CARTAS**, cole o endereço e clique em **CONECTAR AO SERVIDOR**. Você também pode abrir o endereço diretamente no navegador.
 3. No servidor, use **Criar conta / Entrar** para salvar conquistas, cartas e Battle Dots. É possível participar como visitante, sem progresso persistente.

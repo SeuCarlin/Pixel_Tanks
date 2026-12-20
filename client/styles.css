@@ -734,3 +734,9 @@ body.player-turn .canvas-wrap{box-shadow:inset 0 0 0 3px #b7ec58, inset 0 0 42px
 
 #classEvolutionChoices:has(button:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:540px){#classEvolutionChoices:has(button:nth-child(3)){grid-template-columns:1fr}.class-evolution-box{max-height:90dvh;overflow:auto}#classEvolutionChoices button{min-height:0;padding:6px;gap:2px}#classEvolutionChoices i{display:none}}
+
+.online-connect{max-height:92dvh;overflow:auto}
+.official-arena{display:grid;gap:12px;padding:16px;border:1px solid #87ae41;background:linear-gradient(115deg,#203625,#102233);margin:14px 0}
+.official-arena strong{color:#caff31;letter-spacing:1px}
+.official-arena span{font-size:13px;line-height:1.5;color:#e6f6fe}
+.official-arena button{width:100%}

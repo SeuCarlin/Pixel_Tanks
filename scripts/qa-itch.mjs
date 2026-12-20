@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from '../shared/protocol.js';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -46,7 +47,19 @@ try {
   await page.waitForTimeout(3500);
   assert.ok(requests.some(request => request.includes('/sounds/') && request.includes('.wav')), 'Audio test must load packaged sounds');
   assert.equal(await page.locator('#accountButton').isVisible(), true);
+  const arena = 'https://test-arena.trycloudflare.com';
+  let available = false;
+  await context.route('https://raw.githubusercontent.com/**', route => route.fulfill({
+    json:{url:arena,instance:'current'},headers:{'Access-Control-Allow-Origin':'*'}
+  }));
+  await context.route(arena+'/health', route => route.fulfill({
+    json:{ok:true,instance:available?'current':'stale',protocolVersion:PROTOCOL_VERSION},headers:{'Access-Control-Allow-Origin':'*'}
+  }));
   await page.locator('#accountButton').click();
+  await page.getByText('TENTAR NOVAMENTE',{exact:true}).click({trial:true});
+  available = true;
+  await page.locator('[data-official]').click();
+  await page.getByText('ENTRAR NA ARENA →',{exact:true}).waitFor();
   await page.locator('.online-host-guide summary').click();
   assert.equal(await page.locator('.online-host-guide').getAttribute('open'), '');
   assert.match(await page.locator('.online-host-guide').textContent(), /INICIAR_ONLINE.bat/);

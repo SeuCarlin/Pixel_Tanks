@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -18,7 +19,8 @@ const named = Boolean(process.env.TUNNEL_TOKEN);
 const fixedUrl = named ? new URL(process.env.TANKDOTS_PUBLIC_URL) : null;
 if (named && (fixedUrl.protocol !== 'https:' || fixedUrl.username || fixedUrl.password || fixedUrl.pathname !== '/' || fixedUrl.search || fixedUrl.hash)) throw new Error('Informe a origem HTTPS em TANKDOTS_PUBLIC_URL.');
 const port = await chooseHostPort(Number(process.env.PORT) || 3000, named);
-const serverEnv = {...process.env, PORT:String(port)};
+const instance = randomUUID();
+const serverEnv = {...process.env, PORT:String(port), TANKDOTS_INSTANCE:instance};
 delete serverEnv.TUNNEL_TOKEN;
 await writeFile(path.join(root,'host-config.json'),JSON.stringify({ publicUrl:null, port }));
 const server = spawn(process.execPath, ['server/index.js'], { cwd:root, env:serverEnv, stdio:'inherit', windowsHide:true });
@@ -36,10 +38,31 @@ const log = async chunk => {
   const value=chunk.toString(); process.stdout.write(value); pending=(pending+value).slice(-12000);
   const url=named ? (/Registered tunnel connection/.test(pending) ? fixedUrl.origin : null) : pending.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
   if (!url || published) return; published=true;
+  console.log('Validando acesso externo...');
+  let reachable = false;
+  for (let attempt = 0; attempt < 24 && !stopping; attempt++) {
+    try {
+      const check = await fetch(url+'/health',{signal:AbortSignal.timeout(4000),redirect:'error'});
+      if (check.ok && (await check.json()).instance === instance) { reachable=true; break; }
+    } catch {}
+    await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+  if (stopping) return;
+  if (!reachable) {
+    console.error('Sem resposta externa. Verifique a rede e reinicie o servidor.');
+    stop(); process.exitCode=1; return;
+  }
   await mkdir(path.join(root,'output'),{recursive:true});
   await writeFile(path.join(root,'host-config.json'),JSON.stringify({publicUrl:url,port},null,2));
   await writeFile(path.join(root,'output','pc-server-url.txt'),url);
   console.log(`\nSERVIDOR ONLINE: ${url}\nPC: http://localhost:${port}\nContas salvas em data/accounts.json. Mantenha o PC e esta janela ligados. Ctrl+C encerra.\n`);
+  if (!named && process.argv.includes('--publish-arena')) {
+    try {
+      const { publishArena } = await import('./arena-directory.mjs');
+      await publishArena(url,instance);
+      console.log('PORTAL: https://github.com/SeuCarlin/Pixel_Tanks/tree/arena-live');
+    } catch (error) { console.error('Falha ao atualizar o portal. Use o link direto.',error.message); }
+  }
 };
 tunnel.stdout.on('data',log); tunnel.stderr.on('data',log);
 tunnel.on('error',error=>{console.error(error.message);stop();});
